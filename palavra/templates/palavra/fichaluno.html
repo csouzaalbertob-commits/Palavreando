@@ -3,6 +3,22 @@
 
 {% block title %}Ficha do Aluno — Palavreando{% endblock title %}
 
+{% block style %}    
+.foto-perfil-aluno {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #0d6efd;
+    transition: filter 0.4s ease, border-color 0.4s ease;
+}
+
+.foto-arquivada {
+    filter: grayscale(100%) opacity(0.75);
+    border-color: #6c757d !important;
+}
+{% endblock style %}
+
 {% block main %}
 <!-- Cabeçalho Superior -->
 <header class="bg-primary text-white py-3 shadow-sm mb-4">
@@ -24,7 +40,7 @@
     <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white">
         <div class="card-body p-4">
             <form method="GET" action="{% url 'palavra:ficha_aluno' %}" class="row g-3 align-items-end">
-                <div class="col-md-9">
+                <div class="col-md-7">
                     <label for="aluno_id" class="form-label fw-bold text-dark">
                         <i class="bi bi-person-bounding-box text-primary me-1"></i> Selecione o Aluno:
                     </label>
@@ -32,15 +48,20 @@
                         <option value="" disabled {% if not aluno %}selected{% endif %}>Escolha um aluno da sua turma...</option>
                         {% for a in alunos %}
                             <option value="{{ a.id }}" {% if aluno and aluno.id == a.id %}selected{% endif %}>
-                                {{ a.nome_completo }} — Turma: {{ a.turma }}
+                                {{ a.nome_completo }} — Turma: {{ a.turma }}{% if a.status == 'arquivado' %} (Arquivado){% endif %}
                             </option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-3">
+
+                <div class="col-md-5 d-flex flex-column flex-sm-row gap-2">
                     <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold rounded-pill shadow-sm">
                         <i class="bi bi-search me-1"></i> Mostrar Aluno
                     </button>
+
+                    <a href="{% url 'alunos:todos_alunos' %}" class="btn btn-outline-primary btn-lg w-100 fw-bold rounded-pill shadow-sm">
+                        <i class="bi bi-people-fill me-1"></i> Todos os Alunos
+                    </a>
                 </div>
             </form>
         </div>
@@ -50,30 +71,91 @@
     <!-- Cartão Perfil do Aluno -->
     <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white overflow-hidden">
         <div class="card-body p-4">
-            <div class="d-flex flex-column flex-md-row align-items-center gap-4">
-                <!-- Foto do Aluno -->
-                <div class="flex-shrink-0 text-center">
-                    {% if aluno.foto %}
-                        <img src="{{ aluno.foto.url }}" alt="{{ aluno.nome_completo }}" class="rounded-circle border border-3 border-primary shadow-sm" style="width: 120px; height: 120px; object-fit: cover;">
-                    {% else %}
-                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow-sm fw-bold fs-2" style="width: 120px; height: 120px;">
-                            {{ aluno.nome_completo|slice:":2"|upper }}
-                        </div>
-                    {% endif %}
-                </div>
+            <div class="d-flex flex-column flex-lg-row align-items-center justify-content-between gap-4">
+                
+                <!-- Lado Esquerdo: Foto, Nome e Badges -->
+                <div class="d-flex flex-column flex-md-row align-items-center gap-4">
+                    <!-- Foto do Aluno -->
+                    <div class="flex-shrink-0 text-center">
+                        {% if aluno.foto %}
+                            <img src="{{ aluno.foto.url }}" 
+                                 alt="{{ aluno.nome_completo }}" 
+                                 class="foto-perfil-aluno shadow-sm {% if aluno.status == 'arquivado' %}foto-arquivada{% endif %}">
+                        {% else %}
+                            <div class="rounded-circle {% if aluno.status == 'arquivado' %}bg-secondary{% else %}bg-primary{% endif %} text-white d-flex align-items-center justify-content-center shadow-sm fw-bold fs-2" 
+                                 style="width: 120px; height: 120px;">
+                                {{ aluno.nome_completo|slice:":2"|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
 
-                <!-- Informações do Aluno -->
-                <div class="flex-grow-1 text-center text-md-start">
-                    <h3 class="fw-bold text-dark mb-2">{{ aluno.nome_completo }}</h3>
-                    <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fs-7">
-                            <i class="bi bi-mortarboard-fill me-1"></i> <strong>Série/Ano:</strong> {{ aluno.serie|default:"Não informado" }}
-                        </span>
-                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2 rounded-pill fs-7">
-                            <i class="bi bi-people-fill me-1"></i> <strong>Turma:</strong> {{ aluno.turma }}
-                        </span>
+                    <!-- Informações do Aluno -->
+                    <div class="flex-grow-1 text-center text-md-start">
+                        <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 mb-2">
+                            <h3 class="fw-bold text-dark mb-0">{{ aluno.nome_completo }}</h3>
+
+                            <!-- Badge Dinâmico de Status -->
+                            {% if aluno.status == 'ativo' %}
+                                <span class="badge rounded-pill bg-success px-3 py-2">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Ativo
+                                </span>
+                            {% elif aluno.status == 'arquivado' %}
+                                <span class="badge rounded-pill bg-secondary px-3 py-2">
+                                    <i class="bi bi-archive-fill me-1"></i> Arquivado
+                                </span>
+                            {% elif aluno.status == 'promovido' %}
+                                <span class="badge rounded-pill bg-primary px-3 py-2">
+                                    <i class="bi bi-mortarboard-fill me-1"></i> Promovido ({{ aluno.ano_letivo }})
+                                </span>
+                            {% elif aluno.status == 'mantido' %}
+                                <span class="badge rounded-pill bg-warning text-dark px-3 py-2">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Mantido ({{ aluno.ano_letivo }})
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fs-7">
+                                <i class="bi bi-mortarboard-fill me-1"></i> <strong>Série/Ano:</strong> {{ aluno.serie|default:"Não informado" }}
+                            </span>
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2 rounded-pill fs-7">
+                                <i class="bi bi-people-fill me-1"></i> <strong>Turma:</strong> {{ aluno.turma }}
+                            </span>
+                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fs-7">
+                                <i class="bi bi-calendar-event-fill me-1"></i> <strong>Ano Letivo:</strong> {{ aluno.ano_letivo|default:"2026" }}
+                            </span>
+                        </div>
                     </div>
                 </div>
+
+                <!-- Lado Direito: Botões de Ação do Ciclo Letivo -->
+                <div class="flex-shrink-0">
+                    <form method="POST" action="{% url 'alunos:alterar_status_aluno' aluno.id %}" class="d-flex flex-wrap justify-content-center gap-2">
+                        {% csrf_token %}
+
+                        {% if aluno.status == 'arquivado' %}
+                            <button type="submit" name="acao" value="ativar" class="btn btn-success fw-bold rounded-pill px-4 shadow-sm">
+                                <i class="bi bi-person-check-fill me-1"></i> Ativar Aluno
+                            </button>
+                        {% else %}
+                            <button type="submit" name="acao" value="promover" class="btn btn-outline-primary fw-bold rounded-pill px-3"
+                                    onclick="return confirm('Promover {{ aluno.nome_completo }} para o próximo ano letivo e avançar a série?');">
+                                <i class="bi bi-mortarboard-fill me-1"></i> Promover
+                            </button>
+
+                            <button type="submit" name="acao" value="manter" class="btn btn-outline-warning text-dark fw-bold rounded-pill px-3"
+                                    onclick="return confirm('Registrar {{ aluno.nome_completo }} como mantido na mesma série para o próximo ano letivo?');">
+                                <i class="bi bi-arrow-repeat me-1"></i> Mantido
+                            </button>
+
+                            <button type="submit" name="acao" value="arquivar" class="btn btn-outline-secondary fw-bold rounded-pill px-3"
+                                    onclick="return confirm('Arquivar {{ aluno.nome_completo }}? Ele sairá das atividades ativas e sua foto ficará em escala de cinza.');">
+                                <i class="bi bi-archive-fill me-1"></i> Arquivar
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+
             </div>
         </div>
     </div>
@@ -237,40 +319,33 @@
                                     <th class="text-center">Pontuação</th>
                                 </tr>
                             </thead>
-                                <tbody>
-                                    {% for d in desempenho.ditados %}
-                                    <tr>
-                                        <!-- Data do registro -->
-                                        <td>{{ d.data_registro|date:"d/m/Y H:i" }}</td>
-                                        
-                                        <!-- Frase Original -->
-                                        <td class="fw-bold text-dark">{{ d.texto_original }}</td>
-                                        
-                                        <!-- Texto digitado pelo aluno e detalhamento dos erros -->
-                                        <td>
-                                            <div class="fst-italic text-muted mb-1">"{{ d.texto_digitado }}"</div>
-                                            {% if d.erros_palavra %}
-                                                <small class="badge bg-danger-subtle text-danger border border-danger-subtle fw-normal">
-                                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ d.erros_palavra }}
-                                                </small>
-                                            {% endif %}
-                                        </td>
-                                        
-                                        <!-- Pontuação -->
-                                        <td class="text-center">
-                                            <span class="badge {% if d.pontuacao >= 70 %}bg-success{% elif d.pontuacao >= 50 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-3 py-2 fw-bold">
-                                                {{ d.pontuacao }} pts
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="4" class="text-center text-muted py-3">
-                                            Nenhum ditado realizado.
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
+                            <tbody>
+                                {% for d in desempenho.ditados %}
+                                <tr>
+                                    <td>{{ d.data_registro|date:"d/m/Y H:i" }}</td>
+                                    <td class="fw-bold text-dark">{{ d.texto_original }}</td>
+                                    <td>
+                                        <div class="fst-italic text-muted mb-1">"{{ d.texto_digitado }}"</div>
+                                        {% if d.erros_palavra %}
+                                            <small class="badge bg-danger-subtle text-danger border border-danger-subtle fw-normal">
+                                                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ d.erros_palavra }}
+                                            </small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge {% if d.pontuacao >= 70 %}bg-success{% elif d.pontuacao >= 50 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-3 py-2 fw-bold">
+                                            {{ d.pontuacao }} pts
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">
+                                        Nenhum ditado realizado.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
                         </table>
                     </div>
                 </div>

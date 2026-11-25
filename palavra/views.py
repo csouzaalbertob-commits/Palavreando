@@ -34,8 +34,8 @@ def selecionar_aluno(request):
 
 @login_required
 def ficha_aluno(request):
-    # 1. Filtra os alunos associados ao professor logado
-    alunos = Aluno.objects.filter(professor=request.user).order_by('nome_completo')
+    # 1. Filtra TODOS os alunos associados ao professor logado (inclusive arquivados, para poder reativá-los na ficha)
+    alunos = Aluno.todos_registros.filter(professor=request.user).order_by('nome_completo')
     
     aluno_selecionado = None
     desempenho = {}
@@ -43,8 +43,15 @@ def ficha_aluno(request):
     aluno_id = request.GET.get('aluno_id')
     
     if aluno_id and aluno_id.isdigit():
-        # Busca o aluno garantindo o isolamento por professor
-        aluno_selecionado = get_object_or_404(Aluno, id=int(aluno_id), professor=request.user)
+        try:
+            # Busca o aluno em todos_registros garantindo o isolamento por professor
+            aluno_selecionado = Aluno.todos_registros.get(id=int(aluno_id), professor=request.user)
+        except Aluno.DoesNotExist:
+            messages.warning(request, "Aluno não encontrado ou inativo.")
+            url_anterior = request.META.get('HTTP_REFERER')
+            if url_anterior and url_anterior != request.build_absolute_uri():
+                return redirect(url_anterior)
+            return redirect('palavra:ficha_aluno')
 
         # 2. Desempenho no Módulo 60s / Avaliações de Leitura
         leituras_60s = ResultadoLeitura.objects.filter(aluno=aluno_selecionado).order_by('-data_realizacao')

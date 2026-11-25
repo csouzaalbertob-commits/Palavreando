@@ -1,0 +1,214 @@
+{% extends "base/basepg.html" %}
+{% load static %}
+
+{% block title %}Todos os Alunos — Palavreando{% endblock title %}
+
+{% block style %}
+.avatar-lista {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #0d6efd;
+    transition: filter 0.3s ease, border-color 0.3s ease;
+}
+
+.avatar-arquivado {
+    filter: grayscale(100%) opacity(0.75);
+    border-color: #6c757d !important;
+}
+
+.card-aluno-item {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-aluno-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .08) !important;
+}
+{% endblock style %}
+
+{% block main %}
+<!-- Cabeçalho Superior -->
+<header class="bg-primary text-white py-3 shadow-sm mb-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
+                <img src="{% static 'img/logo.png' %}" alt="Logo" width="180" height="auto" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
+            </a>
+            <h2 class="h4 mb-0 fw-bold fonte-garrafal text-white">Todos os Alunos Cadastrados</h2>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'palavra:ficha_aluno' %}" class="btn btn-outline-light fw-bold rounded-pill">
+                <i class="bi bi-person-lines-fill me-1"></i> Ficha do Aluno
+            </a>
+            <a href="{% url 'autentica:dashboard' %}" class="btn btn-light text-primary fw-bold rounded-pill">
+                <i class="bi bi-arrow-left-circle-fill me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+</header>
+
+<div class="container pb-5">
+    <!-- Barra de Filtros por Status -->
+    <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white">
+        <div class="card-body p-3 p-md-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <span class="fw-bold text-dark me-2">
+                        <i class="bi bi-funnel-fill text-primary me-1"></i> Filtrar por Situação:
+                    </span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'alunos:todos_alunos' %}" 
+                       class="btn {% if not status_filtro %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill fw-bold px-3">
+                        Todos ({{ alunos.count }})
+                    </a>
+                    <a href="{% url 'alunos:todos_alunos' %}?status=ativo" 
+                       class="btn {% if status_filtro == 'ativo' %}btn-success{% else %}btn-outline-success{% endif %} rounded-pill fw-bold px-3">
+                        <i class="bi bi-check-circle-fill me-1"></i> Ativos
+                    </a>
+                    <a href="{% url 'alunos:todos_alunos' %}?status=promovido" 
+                       class="btn {% if status_filtro == 'promovido' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill fw-bold px-3">
+                        <i class="bi bi-mortarboard-fill me-1"></i> Promovidos
+                    </a>
+                    <a href="{% url 'alunos:todos_alunos' %}?status=mantido" 
+                       class="btn {% if status_filtro == 'mantido' %}btn-warning text-dark{% else %}btn-outline-warning text-dark{% endif %} rounded-pill fw-bold px-3">
+                        <i class="bi bi-arrow-repeat me-1"></i> Mantidos
+                    </a>
+                    <a href="{% url 'alunos:todos_alunos' %}?status=arquivado" 
+                       class="btn {% if status_filtro == 'arquivado' %}btn-secondary{% else %}btn-outline-secondary{% endif %} rounded-pill fw-bold px-3">
+                        <i class="bi bi-archive-fill me-1"></i> Arquivados
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Listagem de Alunos -->
+    {% if alunos %}
+    <div class="card shadow-sm border-0 rounded-4 bg-white overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Aluno</th>
+                        <th class="text-center">Série / Turma</th>
+                        <th class="text-center">Ano Letivo</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in alunos %}
+                    <tr class="{% if a.status == 'arquivado' %}table-light text-muted{% endif %}">
+                        <!-- Foto + Nome -->
+                        <td class="ps-4 py-3">
+                            <div class="d-flex align-items-center gap-3">
+                                {% if a.foto %}
+                                    <img src="{{ a.foto.url }}" 
+                                         alt="{{ a.nome_completo }}" 
+                                         class="avatar-lista shadow-sm {% if a.status == 'arquivado' %}avatar-arquivado{% endif %}">
+                                {% else %}
+                                    <div class="rounded-circle {% if a.status == 'arquivado' %}bg-secondary{% else %}bg-primary{% endif %} text-white d-flex align-items-center justify-content-center fw-bold shadow-sm" 
+                                         style="width: 56px; height: 56px; font-size: 1.1rem;">
+                                        {{ a.nome_completo|slice:":2"|upper }}
+                                    </div>
+                                {% endif %}
+
+                                <div>
+                                    <div class="fw-bold {% if a.status == 'arquivado' %}text-secondary{% else %}text-dark{% endif %} fs-6">
+                                        {{ a.nome_completo }}
+                                    </div>
+                                    <small class="text-muted">ID #{{ a.id }}</small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Série e Turma -->
+                        <td class="text-center">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 me-1">
+                                {{ a.serie|default:"—" }}
+                            </span>
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-3 py-2">
+                                Turma {{ a.turma }}
+                            </span>
+                        </td>
+
+                        <!-- Ano Letivo -->
+                        <td class="text-center fw-bold">
+                            {{ a.ano_letivo|default:"2026" }}
+                        </td>
+
+                        <!-- Badge de Status -->
+                        <td class="text-center">
+                            {% if a.status == 'ativo' %}
+                                <span class="badge rounded-pill bg-success px-3 py-2">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Ativo
+                                </span>
+                            {% elif a.status == 'arquivado' %}
+                                <span class="badge rounded-pill bg-secondary px-3 py-2">
+                                    <i class="bi bi-archive-fill me-1"></i> Arquivado
+                                </span>
+                            {% elif a.status == 'promovido' %}
+                                <span class="badge rounded-pill bg-primary px-3 py-2">
+                                    <i class="bi bi-mortarboard-fill me-1"></i> Promovido
+                                </span>
+                            {% elif a.status == 'mantido' %}
+                                <span class="badge rounded-pill bg-warning text-dark px-3 py-2">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Mantido
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Botões de Ação -->
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-2">
+                                <a href="{% url 'palavra:ficha_aluno' %}?aluno_id={{ a.id }}" 
+                                   class="btn btn-sm btn-primary fw-bold rounded-pill px-3">
+                                    <i class="bi bi-eye-fill me-1"></i> Abrir Ficha
+                                </a>
+
+                                {% if a.status == 'arquivado' %}
+                                <form method="POST" action="{% url 'alunos:alterar_status_aluno' a.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" name="acao" value="ativar" 
+                                            class="btn btn-sm btn-success fw-bold rounded-pill px-3"
+                                            title="Reativar aluno">
+                                        <i class="bi bi-person-check-fill me-1"></i> Ativar
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <!-- Estado Vazio -->
+    <div class="card shadow-sm border-0 rounded-4 bg-white">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
+            <h5 class="fw-bold text-dark mt-3">Nenhum aluno encontrado</h5>
+            <p class="text-muted mb-3">
+                {% if status_filtro %}
+                    Não há alunos cadastrados com o status <strong>"{{ status_filtro|title }}"</strong> no momento.
+                {% else %}
+                    Você ainda não possui alunos cadastrados na sua turma.
+                {% endif %}
+            </p>
+            {% if status_filtro %}
+                <a href="{% url 'alunos:todos_alunos' %}" class="btn btn-outline-primary fw-bold rounded-pill px-4">
+                    Limpar Filtro
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock main %}

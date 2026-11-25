@@ -63,6 +63,16 @@
     </style>
 </head>
 <body class="bg-light min-vh-100 d-flex flex-column justify-content-between">
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'warning' }} alert-dismissible fade show rounded-4 shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
 
     <main>
         {% block main %}

@@ -1,6 +1,7 @@
 .env
 venv/
 *.pyc
+*.py[cod]
 __pycache__/
 db.sqlite3
 staticfiles/
@@ -8,3 +9,7 @@ media/
 .vscode/
 .idea/
 dados_censo/
+*.log
+*.sql.gz
+.DS_Store
+EOF
