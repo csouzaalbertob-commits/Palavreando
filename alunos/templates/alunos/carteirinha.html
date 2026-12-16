@@ -4,203 +4,184 @@
 {% block title %}Carteirinha - {{ aluno.nome_completo }}{% endblock title %}
 
 {% block style %}
-    <style>
-        /* Estruturação para ocupação de tela inteira sem estourar layout */
-        .wrapper-carteirinha {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            min-height: calc(100vh - 120px);
-            padding-bottom: 20px;
-        }
+    .wrapper-carteirinha {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        min-height: calc(100vh - 140px);
+        padding-bottom: 20px;
+    }
 
-        .container-centralizado {
-            flex-grow: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100%;
-            margin: 20px 0;
-        }
+    .container-centralizado {
+        flex-grow: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 20px 0;
+    }
 
-        /* Container ajustado para preencher a tela do celular */
-        .carteirinha-celular {
-            position: relative;
-            width: 90vw;
-            max-width: 380px;
-            height: 70vh;
-            max-height: 580px;
-            background-color: #013781;
-            border: 3px solid #2c3e50;
-            border-radius: 20px;
-            padding: 15px 5px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-            display: flex;
-            flex-direction: row;
-            justify-content: space-between;
-            align-items: center;
-            box-sizing: border-box;
-            overflow: hidden;
-        }
+    .carteirinha-celular {
+        position: relative;
+        width: 90vw;
+        max-width: 380px;
+        height: 70vh;
+        max-height: 580px;
+        background-color: #013781;
+        border: 3px solid #2c3e50;
+        border-radius: 20px;
+        padding: 15px 5px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
 
-        /* Camada de Fundo com Transparência */
-        .fundo-imagem {
+    /* Padrão de fundo em CSS puro — elimina 404 de fundo_branco.jpg (FR-02) */
+    .fundo-imagem {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px);
+        background-size: 18px 18px;
+        z-index: 1;
+    }
+
+    .coluna-esquerda, .coluna-central, .coluna-direita {
+        position: relative;
+        z-index: 2;
+    }
+
+    .coluna-esquerda {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        width: 20%;
+        border-left: 2px dashed #e0e0e0;
+    }
+
+    .nome-aluno {
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #fff;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        text-align: center;
+    }
+
+    .coluna-central {
+        height: 100%;
+        width: 55%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        align-items: center;
+        text-align: center;
+    }
+
+    .titulo-carteirinha img {
+        margin-top: 5px;
+        margin-bottom: 5px;
+        width: 150px;
+        height: auto;
+    }
+
+    .foto-container img {
+        width: 125px;
+        height: 125px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #ffffff;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        background: #fff;
+    }
+
+    .foto-placeholder {
+        width: 125px;
+        height: 125px;
+        line-height: 125px;
+        background: #2c3e50;
+        color: #ffffff;
+        border: 3px solid #ffffff;
+        border-radius: 50%;
+        font-size: 2rem;
+        font-weight: bold;
+        margin: 0 auto;
+    }
+
+    .qrcode-container img {
+        width: 125px;
+        height: 125px;
+        background: #fff;
+        padding: 4px;
+        border-radius: 8px;
+    }
+
+    .coluna-direita {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        writing-mode: vertical-rl;
+        width: 20%;
+        border-right: 2px dashed #e0e0e0;
+    }
+
+    .info-turma {
+        font-size: 0.9rem;
+        color: #fff;
+        letter-spacing: 1px;
+        text-align: center;
+    }
+
+    .btn-imprimir {
+        padding: 10px 24px;
+        font-size: 1rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #0d6efd;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+        transition: all 0.2s ease;
+    }
+
+    .btn-imprimir:hover {
+        background-color: #0b5ed7;
+        transform: translateY(-2px);
+    }
+
+    @media print {
+        header, footer, .btn-imprimir, .btn-voltar { display: none !important; }
+        body { background: none !important; }
+        .carteirinha-celular { 
+            box-shadow: none;
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            opacity: 0.25;
-            z-index: 1;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
-
-        /* Garantindo que as colunas fiquem na frente da imagem */
-        .coluna-esquerda, .coluna-central, .coluna-direita {
-            position: relative;
-            z-index: 2;
-        }
-
-        /* Lateral Esquerda: Nome do Aluno (90º) */
-        .coluna-esquerda {
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            writing-mode: vertical-rl;
-            transform: rotate(180deg);
-            width: 20%;
-            border-left: 2px dashed #e0e0e0;
-        }
-
-        .nome-aluno {
-            font-size: 1.1rem;
-            font-weight: bold;
-            color: #fff;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            text-align: center;
-        }
-
-        /* Coluna Central: Foto e QR Code Centralizados */
-        .coluna-central {
-            height: 100%;
-            width: 55%;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-around;
-            align-items: center;
-            text-align: center;
-        }
-
-        .titulo-carteirinha {
-            font-size: 0.9rem;
-            font-weight: 800;
-            color: #2c3e50;
-            letter-spacing: 1px;
-            padding-bottom: 4px;
-        }
-        
-        .titulo-carteirinha img {
-            margin-top: 5px;
-            margin-bottom: 5px;
-            width: 160px;
-            height: auto;
-        }
-
-        .foto-container img {
-            width: 130px;
-            height: 130px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 3px solid #2c3e50;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            background: #fff;
-        }
-
-        .foto-placeholder {
-            width: 130px;
-            height: 130px;
-            line-height: 130px;
-            background: #2c3e50;
-            color: #ffffff;
-            border-radius: 50%;
-            font-size: 2rem;
-            font-weight: bold;
-            margin: 0 auto;
-        }
-
-        .qrcode-container img {
-            width: 130px;
-            height: 130px;
-            background: #fff;
-            padding: 4px;
-            border-radius: 8px;
-        }
-
-        /* Lateral Direita: Série e Turma (90º) */
-        .coluna-direita {
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            writing-mode: vertical-rl;
-            width: 20%;
-            border-right: 2px dashed #e0e0e0;
-        }
-
-        .info-turma {
-            font-size: 0.95rem;
-            color: #fff;
-            letter-spacing: 1px;
-            text-align: center;
-        }
-
-        .info-turma strong {
-            color: #fff;
-        }
-
-        .btn-imprimir {
-            padding: 10px 24px;
-            font-size: 1rem;
-            font-weight: bold;
-            color: #fff;
-            background-color: #0d6efd;
-            border: none;
-            border-radius: 50px;
-            cursor: pointer;
-            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
-            transition: all 0.2s ease;
-        }
-
-        .btn-imprimir:hover {
-            background-color: #0b5ed7;
-            transform: translateY(-2px);
-        }
-
-        @media print {
-            header, .btn-imprimir, .btn-voltar { display: none !important; }
-            body { background: none; }
-            .carteirinha-celular { 
-                box-shadow: none;
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-            }
-        }
-    </style>
+    }
 {% endblock style %}
 
 {% block main %}
     <header class="bg-primary text-white py-3 shadow-sm w-100 mb-0">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-2">
-                <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
-                    <img src="{% static 'img/logo.png' %}" alt="Logo" width="180" height="auto" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+                <a class="navbar-brand fw-bold d-flex align-items-center m-0" href="{% url 'autentica:dashboard' %}">
+                    <img src="{% static 'img/logo.webp' %}" alt="Logo Palavreando" width="160" height="auto" class="d-inline-block align-text-top" style="object-fit: contain;">
                 </a>
                 <h2 class="h4 mb-0 fw-bold fonte-garrafal text-white">Carteirinha de Estudante</h2>
             </div>
@@ -211,11 +192,9 @@
     </header>
 
     <div class="wrapper-carteirinha">
-        <!-- ÁREA CENTRALIZADA -->
         <div class="container-centralizado">
             <div class="carteirinha-celular">
-                <!-- Div da Imagem de Fundo montada com a tag estática do Django -->
-                <div class="fundo-imagem" style="background-image: url('{% static 'img/fundo_branco.jpg' %}');"></div>
+                <div class="fundo-imagem"></div>
 
                 <!-- Esquerda: Nome do Aluno Girado 90º -->
                 <div class="coluna-esquerda">
@@ -225,7 +204,7 @@
                 <!-- Centro: Foto e QR Code Centralizados -->
                 <div class="coluna-central">
                     <div class="titulo-carteirinha">
-                        <img src="{% static 'img/logo.png' %}" alt="Logo" style="object-fit: contain;">
+                        <img src="{% static 'img/logo.webp' %}" alt="Logo" style="object-fit: contain;">
                     </div>
                     
                     <div class="foto-container">
@@ -253,13 +232,12 @@
             </div>
         </div>
 
-        <!-- CONTROLES/BOTÕES INFERIORES -->
         <div class="d-flex flex-column align-items-center gap-2">
             <button class="btn-imprimir" onclick="window.print()">
                 <i class="bi bi-printer-fill me-1"></i> Imprimir Carteirinha
             </button>
             <a href="{% url 'autentica:dashboard' %}" class="btn-voltar text-muted fw-semibold small text-decoration-none">
-                <i class="bi bi-house-door-fill me-1"></i> Voltar para a Início
+                <i class="bi bi-house-door-fill me-1"></i> Voltar para o Início
             </a>
         </div>
     </div>

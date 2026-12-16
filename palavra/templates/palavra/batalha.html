@@ -161,14 +161,14 @@
     <script>
     const ALUNO_ID = {{ aluno.id }};
     const ALUNO_NOME = "{{ aluno.nome_completo }}";
-    const ALUNO_FOTO = "{% if aluno.foto %}{{ aluno.foto.url }}{% else %}{% static 'img/logo_t.png' %}{% endif %}";
+    const ALUNO_FOTO = "{% if aluno.foto %}{{ aluno.foto.url }}{% else %}{% static 'img/logo_t.webp' %}{% endif %}";
 
     const SALA_ID = {{ partida.id }};
     const JOGADOR_1_ID = {{ partida.jogador_1.id }};
     const levelWords = {{ palavras_json|safe }};
 
     let oponenteNome = "{% if oponente %}{{ oponente.nome_completo }}{% else %}Oponente{% endif %}";
-    let oponenteFoto = "{% if oponente and oponente.foto %}{{ oponente.foto.url }}{% else %}{% static 'img/logo_t.png' %}{% endif %}";
+    let oponenteFoto = "{% if oponente and oponente.foto %}{{ oponente.foto.url }}{% else %}{% static 'img/logo_t.webp' %}{% endif %}";
     let oponenteConectado = {% if oponente %}true{% else %}false{% endif %};
 
     let currentLevel = 1;

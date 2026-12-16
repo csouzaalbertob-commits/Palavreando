@@ -3,13 +3,12 @@
 
 {% block title %}Cadastrar Aluno — Palavreando{% endblock title %}
 
-    {% block main %}
-    <style>
+{% block style %}
     /* Container de preview restrito */
     .preview-foto-container {
         width: 100%;
-        max-width: 260px;
-        height: 260px;
+        max-width: 240px;
+        height: 240px;
         margin: 0 auto 1rem auto;
         border: 2px dashed #0d6efd;
         border-radius: 1rem;
@@ -21,33 +20,34 @@
         position: relative;
     }
 
-    /* Garante que a imagem se ajuste perfeitamente sem estourar */
     .preview-foto-container img, 
     .preview-foto-container video {
         width: 100%;
         height: 100%;
-        object-fit: cover; /* Recorta a imagem proporcionalmente mantendo o enquadramento */
+        object-fit: cover;
         display: block;
     }
-    </style>
-    <div class="container" style="max-width: 900px;">
-        <!-- Cabeçalho -->
-        <header class="bg-primary text-white py-3 shadow-sm mb-4">
-            <div class="container d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-2">
-                    <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
-                            <img src="{% static 'img/logo.png' %}" alt="Logo" width="200" height="auto" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
-                        </a>
-                    <h2 class="h4 mb-0 fw-bold fonte-garrafal text-white">Cadastro de Estudante</h2>
-                </div>
-                <a href="{% url 'autentica:dashboard' %}" class="btn btn-light text-primary fw-bold rounded-pill">
-                    <i class="bi bi-arrow-left-circle-fill me-1"></i> Voltar ao Dashboard
-                </a>
-            </div>
-        </header>
+{% endblock style %}
 
+{% block main %}
+    <!-- Cabeçalho Institucional Padronizado em Largura Total (UI-03) -->
+    <header class="bg-primary text-white py-3 shadow-sm mb-4 w-100">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+                <a class="navbar-brand fw-bold d-flex align-items-center m-0" href="{% url 'autentica:dashboard' %}">
+                    <img src="{% static 'img/logo.webp' %}" alt="Logo Palavreando" width="160" height="auto" class="d-inline-block align-text-top" style="object-fit: contain;">
+                </a>
+                <h2 class="h4 mb-0 fw-bold fonte-garrafal text-white">Cadastro de Estudante</h2>
+            </div>
+            <a href="{% url 'autentica:dashboard' %}" class="btn btn-light text-primary fw-bold rounded-pill">
+                <i class="bi bi-arrow-left-circle-fill me-1"></i> Voltar ao Dashboard
+            </a>
+        </div>
+    </header>
+
+    <div class="container pb-5" style="max-width: 900px;">
         <!-- Card Principal -->
-        <div class="card card-custom p-4 bg-white">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
             <form method="post" enctype="multipart/form-data" id="formAluno">
                 {% csrf_token %}
                 
@@ -56,19 +56,20 @@
 
                 <div class="row g-4">
                     <!-- Coluna da Esquerda: Câmera / Upload da Foto -->
-                    <div class="col-md-5 text-center border-end pe-md-4">
-                        <label class="form-label fw-bold text-secondary d-block">Foto do Aluno</label>
+                    <div class="col-md-5 text-center border-bottom border-md-bottom-0 pb-4 pb-md-0 pe-md-4" style="border-color: #dee2e6;">
+                        <label for="id_foto" class="form-label fw-bold text-secondary d-block">Foto do Aluno</label>
                         
                         <!-- Pré-visualização da Imagem -->
                         <div class="mb-3">
                             <div class="preview-foto-container">
-                                <img id="imgPreview" src="https://via.placeholder.com/140?text=Sem+Foto" class="preview-box shadow-sm" alt="Foto">
+                                <img id="imgPreview" src="{% static 'img/avatar_placeholder.png' %}" onerror="this.style.display='none'; document.getElementById('placeholderTexto').classList.remove('d-none');" class="preview-box shadow-sm" alt="Foto do aluno">
+                                <span id="placeholderTexto" class="text-muted fw-semibold d-none">Sem Foto</span>
                                 <video id="webcamVideo" class="preview-box shadow-sm d-none" autoplay playsinline></video>
                             </div>
                         </div>
 
                         <!-- Opções de Captura -->
-                        <div class="d-flex justify-content-center gap-2 mb-3">
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
                             <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnWebcam" onclick="startWebcam()">
                                 <i class="bi bi-camera-fill me-1"></i> Usar Câmera
                             </button>
@@ -87,25 +88,25 @@
                     <div class="col-md-7 ps-md-4 d-flex flex-column justify-content-between">
                         <div>
                             <div class="mb-3">
-                                <label class="form-label fw-bold text-dark">Nome Completo</label>
-                                <input type="text" name="nome_completo" class="form-control" placeholder="Digite o nome do aluno..." required>
+                                <label for="id_nome_completo" class="form-label fw-bold text-dark">Nome Completo</label>
+                                <input type="text" id="id_nome_completo" name="nome_completo" class="form-control" placeholder="Digite o nome do aluno..." required>
                             </div>
 
                             <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold text-dark">Turma</label>
-                                    <input type="text" name="turma" class="form-control" placeholder="Ex: 201" required>
+                                <div class="col-sm-6 mb-3">
+                                    <label for="id_turma" class="form-label fw-bold text-dark">Turma</label>
+                                    <input type="text" id="id_turma" name="turma" class="form-control" placeholder="Ex: 201" required>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold text-dark">Série / Ano</label>
-                                    <input type="text" name="serie" class="form-control" placeholder="Ex: 2º Ano">
+                                <div class="col-sm-6 mb-3">
+                                    <label for="id_serie" class="form-label fw-bold text-dark">Série / Ano</label>
+                                    <input type="text" id="id_serie" name="serie" class="form-control" placeholder="Ex: 2º Ano">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Botão de Ação (Estilo Idêntico ao da imagem) -->
+                        <!-- Botão de Ação -->
                         <div class="pt-3 border-top text-end">
-                            <button type="submit" class="btn btn-success btn-lg px-4 fw-bold">
+                            <button type="submit" class="btn btn-success btn-lg px-4 fw-bold w-100 w-sm-auto">
                                 <i class="bi bi-card-heading me-1"></i> Gerar Carteirinha
                             </button>
                         </div>
@@ -114,30 +115,40 @@
             </form>
         </div>
     </div>
+{% endblock main %}
 
-    {% endblock main %}
-    
-    {% block script %}
-    <!-- Script para controle da WebCam e pré-visualização -->
+{% block script %}
     <script>
         let videoStream = null;
         const video = document.getElementById('webcamVideo');
         const preview = document.getElementById('imgPreview');
+        const placeholderTexto = document.getElementById('placeholderTexto');
         const btnWebcam = document.getElementById('btnWebcam');
         const btnSnap = document.getElementById('btnSnap');
         const inputWebcam = document.getElementById('fotoWebcam');
 
+        function stopWebcam() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+        }
+
         async function startWebcam() {
             try {
-                videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                stopWebcam();
+                videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                 video.srcObject = videoStream;
                 video.classList.remove('d-none');
                 preview.classList.add('d-none');
+                if (placeholderTexto) placeholderTexto.classList.add('d-none');
                 
                 btnWebcam.classList.add('d-none');
                 btnSnap.classList.remove('d-none');
             } catch (err) {
-                alert("Não foi possível acessar a câmera.");
+                console.error("Erro ao acessar câmera:", err);
+                btnWebcam.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> Câmara Indisponível`;
+                btnWebcam.classList.replace('btn-outline-primary', 'btn-outline-danger');
             }
         }
 
@@ -151,39 +162,35 @@
             const dataUrl = canvas.toDataURL('image/png');
             inputWebcam.value = dataUrl;
             preview.src = dataUrl;
+            preview.style.display = 'block';
 
-            // Para a transmissão da câmera
-            videoStream.getTracks().forEach(track => track.stop());
+            stopWebcam();
             video.classList.add('d-none');
             preview.classList.remove('d-none');
+            if (placeholderTexto) placeholderTexto.classList.add('d-none');
 
             btnSnap.classList.add('d-none');
             btnWebcam.classList.remove('d-none');
             btnWebcam.innerHTML = `<i class="bi bi-camera-fill me-1"></i> Tirar Outra`;
         }
 
-        function previewArquivo(input) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
+        function previewFile(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    stopWebcam();
+                    if (video) video.classList.add('d-none');
+                    if (placeholderTexto) placeholderTexto.classList.add('d-none');
 
-        reader.onload = function(e) {
-            const imgPreview = document.getElementById('img-preview');
-            const videoWebcam = document.getElementById('webcam-video');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    preview.classList.remove('d-none');
+                    inputWebcam.value = '';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
 
-            // Oculta vídeo se estivesse aberto
-            if (videoWebcam) videoWebcam.classList.add('d-none');
-
-            // Exibe a imagem de preview ajustada no container
-            imgPreview.src = e.target.result;
-            imgPreview.classList.remove('d-none');
-            
-            // Limpa o valor base64 da webcam para não sobrepor o arquivo enviado
-            document.getElementById('input-foto-webcam').value = '';
-        };
-
-        reader.readAsDataURL(input.files[0]);
-    }
-}
+        window.addEventListener('beforeunload', stopWebcam);
     </script>
-    {% endblock %}
-    
+{% endblock script %}

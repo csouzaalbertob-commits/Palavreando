@@ -1,0 +1,136 @@
+/* ==========================================================================
+   PALAVREANDO — FOLHA DE ESTILOS INSTITUCIONAL (UI-05, UI-07 a UI-11)
+   ========================================================================== */
+
+:root {
+    --palavreando-azul: #013781;
+    --palavreando-azul-hover: #00265c;
+    --palavreando-roxo: #59339d;
+    --palavreando-roxo-hover: #462680;
+    --palavreando-foco: #ffbf00;
+}
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+/* UI-07: Foco visível de alto contraste para navegação por teclado */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid var(--palavreando-foco) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px rgba(1, 55, 129, 0.25) !important;
+}
+
+/* UI-10: Contraste WCAG AA (>= 4.5:1) em botões institucionais e navegação */
+.bg-palavreando-primary {
+    background-color: var(--palavreando-azul) !important;
+    color: #ffffff !important;
+}
+
+.btn-palavreando-primary {
+    background-color: var(--palavreando-azul);
+    border-color: var(--palavreando-azul);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.btn-palavreando-primary:hover,
+.btn-palavreando-primary:focus {
+    background-color: var(--palavreando-azul-hover);
+    border-color: var(--palavreando-azul-hover);
+    color: #ffffff;
+}
+
+.btn-historia {
+    background-color: var(--palavreando-roxo);
+    border-color: var(--palavreando-roxo);
+    color: #ffffff;
+}
+
+.btn-historia:hover,
+.btn-historia:focus {
+    background-color: var(--palavreando-roxo-hover);
+    border-color: var(--palavreando-roxo-hover);
+    color: #ffffff;
+}
+
+/* UI-08: Cabeçalho compacto nas páginas públicas (login/cadastro) no mobile */
+.header-publico {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.header-publico .logo-publica {
+    max-height: 76px;
+    width: auto;
+    object-fit: contain;
+}
+
+@media (min-width: 768px) {
+    .header-publico {
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+    }
+    .header-publico .logo-publica {
+        max-height: 110px;
+    }
+}
+
+/* UI-09: Layout flex sem scroll desnecessário em telas de autenticação */
+.auth-viewport {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.auth-main {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+/* UI-11: Formulário de cadastro de professor mais compacto em mobile */
+@media (max-width: 576px) {
+    .form-compacto-mobile .mb-3 {
+        margin-bottom: 0.65rem !important;
+    }
+    .form-compacto-mobile .form-label {
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+    }
+    .form-compacto-mobile .form-control,
+    .form-compacto-mobile .form-select {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+        font-size: 0.95rem;
+    }
+}
+
+/* Componentes extraídos de estilos inline recorrentes (UI-05) */
+.avatar-sm {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+}
+
+.avatar-md {
+    width: 45px;
+    height: 45px;
+    object-fit: cover;
+}
+
+.avatar-lg {
+    width: 75px;
+    height: 75px;
+    object-fit: cover;
+}

@@ -4,75 +4,80 @@
 {% block title %}Cadastrar Professor — Palavreando{% endblock title %}
 
 {% block main %}
-    <!-- Barra de Navegação Superior -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
-                <img src="{% static 'img/logo.png' %}" alt="Logo" width="240" height="140" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
+    <!-- Barra de Navegação Pública Compacta (UI-08 / UI-10) -->
+    <nav class="navbar navbar-dark bg-palavreando-primary shadow-sm header-publico">
+        <div class="container d-flex justify-content-between align-items-center gap-2">
+            <a class="navbar-brand fw-bold d-flex align-items-center m-0" href="{% url 'base:home' %}">
+                <img src="{% static 'img/logo.webp' %}" alt="Logo Palavreando" class="logo-publica">
             </a>
-            <div class="d-flex align-items-center text-white">
+            <div class="d-flex align-items-center text-white gap-2">
                 {% if user.is_authenticated %}
-                    <span class="me-3"><i class="bi bi-person-circle me-1"></i> Prof. {{ user.first_name|default:user.username }}</span>
+                    <span class="small fw-semibold"><i class="bi bi-person-circle me-1"></i> Prof. {{ user.first_name|default:user.username }}</span>
                     <form action="{% url 'autentica:logout' %}" method="post" class="m-0">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-outline-light btn-sm">Sair</button>
+                        <button type="submit" class="btn btn-outline-light btn-sm rounded-pill">Sair</button>
                     </form>
                 {% else %}
-                    <a href="{% url 'autentica:login' %}" class="btn btn-outline-light btn-sm">Entrar</a>
+                    <a href="{% url 'autentica:login' %}" class="btn btn-outline-light btn-sm fw-semibold rounded-pill px-3">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Entrar
+                    </a>
                 {% endif %}
             </div>
         </div>
     </nav>
 
-    <div class="container d-flex justify-content-center align-items-center my-5">
-        <div class="card shadow p-4" style="max-width: 550px; width: 100%;">
-            <h3 class="card-title text-center mb-4">Cadastro do Professor</h3>
-
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
+    <div class="container d-flex justify-content-center align-items-center my-3 my-md-4">
+        <div class="card border-0 shadow rounded-4 p-3 p-md-4 form-compacto-mobile" style="max-width: 680px; width: 100%;">
+            <h1 class="h4 card-title text-center fw-bold mb-1">Cadastro do Professor</h1>
+            <p class="text-center text-muted small mb-3">Preencha seus dados institucionais da rede SEDUC PA</p>
 
             <form method="post" novalidate>
                 {% csrf_token %}
 
-                {% for field in form %}
-                    <div class="mb-3">
-                        <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-                        
-                        {% if field.field.widget.input_type == "select" or field.field.widget.name == "select" %}
-                            {{ field }}
-                        {% else %}
-                            <input type="{{ field.field.widget.input_type|default:'text' }}" 
-                                name="{{ field.name }}" 
-                                id="{{ field.id_for_label }}" 
-                                class="form-control {% if field.errors %}is-invalid{% endif %}"
-                                value="{{ field.value|default:'' }}">
-                        {% endif %}
+                {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
 
-                        {% if field.help_text %}
-                            <div class="form-text text-muted" style="font-size: 0.8rem;">{{ field.help_text }}</div>
-                        {% endif %}
-                        
-                        {% for error in field.errors %}
-                            <div class="invalid-feedback d-block">
-                                {{ error }}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endfor %}
+                <!-- Agrupamento em 2 colunas no desktop/tablet para reduzir altura no mobile (UI-11) -->
+                <div class="row g-2 g-md-3">
+                    {% for field in form %}
+                        <div class="{% if field.name in 'first_name,last_name,cidade,dre,password1,password2' %}col-12 col-sm-6{% else %}col-12{% endif %} mb-2">
+                            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
 
-                <button type="submit" class="btn btn-primary w-100 mt-3">Criar Conta</button>
+                            {% if field.field.widget.input_type == "select" or field.field.widget.name == "select" %}
+                                {{ field }}
+                            {% else %}
+                                <input type="{{ field.field.widget.input_type|default:'text' }}"
+                                       name="{{ field.name }}"
+                                       id="{{ field.id_for_label }}"
+                                       class="form-control {% if field.errors %}is-invalid{% endif %}"
+                                       value="{{ field.value|default:'' }}">
+                            {% endif %}
+
+                            {% if field.help_text %}
+                                <div class="form-text text-muted" style="font-size: 0.78rem;">{{ field.help_text }}</div>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-palavreando-primary w-100 py-2 mt-3 rounded-pill">
+                    <i class="bi bi-check-circle-fill me-1"></i> Criar Conta
+                </button>
             </form>
 
-            <hr class="my-4">
-            
-            <p class="text-center mb-0">
-                Já possui uma conta? <a href="{% url 'autentica:login' %}">Faça Login</a>
+            <hr class="my-3">
+
+            <p class="text-center small mb-0">
+                Já possui uma conta? <a href="{% url 'autentica:login' %}" class="fw-semibold">Faça Login</a>
             </p>
         </div>
     </div>
@@ -85,62 +90,73 @@ document.addEventListener('DOMContentLoaded', function () {
     const selectDRE = document.getElementById('id_dre');
     const selectEscola = document.getElementById('id_escola');
 
-    // Desabilita DRE e Escola inicialmente se Cidade não estiver selecionada
+    function preencherSelect(selectEl, placeholder, itens) {
+        selectEl.replaceChildren();
+        const optPadrao = document.createElement('option');
+        optPadrao.value = '';
+        optPadrao.textContent = placeholder;
+        selectEl.appendChild(optPadrao);
+
+        if (Array.isArray(itens)) {
+            itens.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.nome;
+                selectEl.appendChild(opt);
+            });
+        }
+    }
+
     if (selectCidade && !selectCidade.value) {
         if (selectDRE) selectDRE.disabled = true;
         if (selectEscola) selectEscola.disabled = true;
     }
 
-    // 1. Quando mudar a CIDADE -> Busca as DREs
-    selectCidade.addEventListener('change', function () {
-        const cidadeId = this.value;
+    if (selectCidade) {
+        selectCidade.addEventListener('change', function () {
+            const cidadeId = this.value;
 
-        // Limpa DRE e Escola
-        selectDRE.innerHTML = '<option value="">Carregando DREs...</option>';
-        selectEscola.innerHTML = '<option value="">Selecione a DRE primeiro</option>';
-        selectEscola.disabled = true;
-
-        if (!cidadeId) {
-            selectDRE.innerHTML = '<option value="">Selecione a Cidade primeiro</option>';
-            selectDRE.disabled = true;
-            return;
-        }
-
-        fetch(`{% url 'autentica:buscar_dres_por_cidade' %}?cidade_id=${cidadeId}`)
-            .then(response => response.json())
-            .then(data => {
-                selectDRE.innerHTML = '<option value="">Selecione a DRE</option>';
-                data.forEach(item => {
-                    selectDRE.innerHTML += `<option value="${item.id}">${item.nome}</option>`;
-                });
-                selectDRE.disabled = false;
-            })
-            .catch(error => console.error('Erro ao buscar DREs:', error));
-    });
-
-    // 2. Quando mudar a DRE -> Busca as ESCOLAS
-    selectDRE.addEventListener('change', function () {
-        const dreId = this.value;
-
-        selectEscola.innerHTML = '<option value="">Carregando Escolas...</option>';
-
-        if (!dreId) {
-            selectEscola.innerHTML = '<option value="">Selecione a DRE primeiro</option>';
+            preencherSelect(selectDRE, 'Carregando DREs...', []);
+            preencherSelect(selectEscola, 'Selecione a DRE primeiro', []);
             selectEscola.disabled = true;
-            return;
-        }
 
-        fetch(`{% url 'autentica:buscar_escolas_por_dre' %}?dre_id=${dreId}`)
-            .then(response => response.json())
-            .then(data => {
-                selectEscola.innerHTML = '<option value="">Selecione a Escola</option>';
-                data.forEach(item => {
-                    selectEscola.innerHTML += `<option value="${item.id}">${item.nome}</option>`;
-                });
-                selectEscola.disabled = false;
-            })
-            .catch(error => console.error('Erro ao buscar Escolas:', error));
-    });
+            if (!cidadeId) {
+                preencherSelect(selectDRE, 'Selecione a Cidade primeiro', []);
+                selectDRE.disabled = true;
+                return;
+            }
+
+            fetch(`{% url 'autentica:buscar_dres_por_cidade' %}?cidade_id=${encodeURIComponent(cidadeId)}`)
+                .then(response => response.json())
+                .then(data => {
+                    preencherSelect(selectDRE, 'Selecione a DRE', data);
+                    selectDRE.disabled = false;
+                })
+                .catch(error => console.error('Erro ao buscar DREs:', error));
+        });
+    }
+
+    if (selectDRE) {
+        selectDRE.addEventListener('change', function () {
+            const dreId = this.value;
+
+            preencherSelect(selectEscola, 'Carregando Escolas...', []);
+
+            if (!dreId) {
+                preencherSelect(selectEscola, 'Selecione a DRE primeiro', []);
+                selectEscola.disabled = true;
+                return;
+            }
+
+            fetch(`{% url 'autentica:buscar_escolas_por_dre' %}?dre_id=${encodeURIComponent(dreId)}`)
+                .then(response => response.json())
+                .then(data => {
+                    preencherSelect(selectEscola, 'Selecione a Escola', data);
+                    selectEscola.disabled = false;
+                })
+                .catch(error => console.error('Erro ao buscar Escolas:', error));
+        });
+    }
 });
 </script>
 {% endblock script %}

@@ -1,14 +1,26 @@
+import logging
 import pymupdf as fitz
+from django.core.files.base import ContentFile
+from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.core.files.base import ContentFile
-from .models import Historia, BlocoHistoria
+from .models import BlocoHistoria, Historia
 
-@receiver(post_save, sender=Historia)
-def processar_pdf_historia(sender, instance, created, **kwargs):
-    if created and instance.arquivo_pdf:
-        try:
-            doc = fitz.open(instance.arquivo_pdf.path)
+logger = logging.getLogger(__name__)
+
+
+def fatiar_pdf_em_blocos(historia_id: int) -> None:
+    """Processa o PDF da história e cria os blocos de leitura com imagens."""
+    historia = Historia.objects.filter(id=historia_id).first()
+    if not historia or not historia.arquivo_pdf:
+        return
+
+    # Evita reprocessamento caso blocos já existam
+    if historia.blocos.exists():
+        return
+
+    try:
+        with fitz.open(historia.arquivo_pdf.path) as doc:
             texto_completo = ""
             bloco_num = 1
 
@@ -16,44 +28,42 @@ def processar_pdf_historia(sender, instance, created, **kwargs):
                 page = doc[page_index]
                 texto_pagina_bruto = page.get_text("text")
 
-                # TRATAMENTO DE TEXTO:
-                # Trata quebras soltas de linha entre palavras
                 paragrafos_brutos = texto_pagina_bruto.split('\n\n')
-                paragrafos_limpos = []
-
-                for p in paragrafos_brutos:
-                    texto_paragrafo = " ".join(p.split())
-                    if texto_paragrafo:
-                        paragrafos_limpos.append(texto_paragrafo)
+                paragrafos_limpos = [
+                    " ".join(p.split()) for p in paragrafos_brutos if " ".join(p.split())
+                ]
 
                 texto_pagina_tratado = "\n\n".join(paragrafos_limpos)
                 texto_completo += texto_pagina_tratado + "\n\n"
 
-                # RENDERIZA A PÁGINA INTEIRA COMO IMAGEM (Garante captura de imagens do Google Docs)
-                pix = page.get_pixmap(dpi=150) # Excelente qualidade para tela
+                pix = page.get_pixmap(dpi=150)
                 image_bytes = pix.tobytes("png")
                 imagem_conteudo = ContentFile(image_bytes)
-                nome_imagem = f"historia_{instance.id}_pag_{page_index + 1}.png"
+                nome_imagem = f"historia_{historia.id}_pag_{page_index + 1}.png"
 
-                # Agrupa a cada 2 parágrafos por bloco de leitura
                 for i in range(0, len(paragrafos_limpos), 2):
-                    trecho = "\n\n".join(paragrafos_limpos[i:i+2])
-                    
+                    trecho = "\n\n".join(paragrafos_limpos[i:i + 2])
+
                     bloco = BlocoHistoria(
-                        historia=instance,
+                        historia=historia,
                         ordem_bloco=bloco_num,
-                        trecho_texto=trecho
+                        trecho_texto=trecho,
                     )
 
-                    # Salva a imagem da página renderizada no primeiro bloco da página
                     if i == 0:
                         bloco.imagem.save(nome_imagem, imagem_conteudo, save=False)
 
                     bloco.save()
                     bloco_num += 1
 
-            instance.texto_completo = texto_completo.strip()
-            instance.save(update_fields=['texto_completo'])
+        Historia.objects.filter(id=historia.id).update(
+            texto_completo=texto_completo.strip()
+        )
+    except Exception:
+        logger.exception("Erro ao processar PDF da história ID=%s com PyMuPDF", historia_id)
 
-        except Exception as e:
-            print(f"Erro ao processar PDF com PyMuPDF: {e}")
+
+@receiver(post_save, sender=Historia)
+def processar_pdf_historia(sender, instance, created, **kwargs):
+    if created and instance.arquivo_pdf:
+        transaction.on_commit(lambda: fatiar_pdf_em_blocos(instance.id))

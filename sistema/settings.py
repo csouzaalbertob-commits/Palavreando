@@ -30,16 +30,25 @@ allowed_hosts_env = os.environ.get('ALLOWED_HOSTS', '')
 if allowed_hosts_env:
     ALLOWED_HOSTS = [host.strip() for host in allowed_hosts_env.split(',') if host.strip()]
 else:
-    ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'aprendi.arvity.com.br']
+    ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '192.168.100.3','aprendi.arvity.com.br']
 
-# Origens confiáveis para proteção CSRF em HTTPS
-CSRF_TRUSTED_ORIGINS = [
-    'https://aprendi.arvity.com.br',
-    'http://aprendi.arvity.com.br',
-    'https://192.168.100.11',
-    'http://192.168.100.11',
-    'http://127.0.0.1:8000',
-]
+# Origens confiáveis para proteção CSRF em HTTPS (separadas por ambiente)
+csrf_origins_env = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
+if csrf_origins_env:
+    CSRF_TRUSTED_ORIGINS = [
+        origin.strip() for origin in csrf_origins_env.split(',') if origin.strip()
+    ]
+elif DEBUG:
+    CSRF_TRUSTED_ORIGINS = [
+        'http://127.0.0.1',
+        'http://localhost',
+        'http://192.168.100.3',
+        'https://192.168.100.11',
+    ]
+else:
+    CSRF_TRUSTED_ORIGINS = [
+        'https://aprendi.arvity.com.br',
+    ]
 
 # Application definition
 INSTALLED_APPS = [
@@ -147,34 +156,37 @@ LOGIN_REDIRECT_URL = 'autentica:dashboard'
 LOGOUT_REDIRECT_URL = 'autentica:login'
 LOGIN_URL = 'autentica:login'
 
-# E-mail (Leitura exclusiva via .env)
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": {
-            "host": os.environ.get("EMAIL_HOST", "smtp.gmail.com"),
-            "port": int(os.environ.get("EMAIL_PORT", 587)),
-            "use_tls": True,
-            "username": os.environ.get("EMAIL_HOST_USER", ""),
-            "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
-        },
-    }
-}
+# E-mail (Sintaxe oficial do Django - leitura exclusiva via .env)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@arvity.com.br")
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@arvity.com.br')
+BACKUP_RECIPIENT_EMAIL = os.environ.get('BACKUP_RECIPIENT_EMAIL', 'prof.carlospopo@gmail.com')
 
 APP_VERSION = '2.0.0'
 
 # === Proteção e Segurança de Produção ===
 X_FRAME_OPTIONS = 'DENY'
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_BROWSER_XSS_FILTER = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
 
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
 
 if not DEBUG:
+    # Essencial para evitar loop de redirecionamento atrás do proxy reverso da Arvity
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    USE_X_FORWARDED_HOST = True
     SECURE_SSL_REDIRECT = True
+
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True

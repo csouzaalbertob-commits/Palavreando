@@ -1,32 +1,42 @@
+import logging
 import os
-import json
+import tempfile
 from datetime import datetime
-from django.core.management import call_command
-from django.core.mail import EmailMessage
 from django.conf import settings
+from django.core.mail import EmailMessage
+from django.core.management import call_command
+
+logger = logging.getLogger(__name__)
+
 
 def realizar_backup_banco():
     """Gera o dump em JSON apenas dos dados de desempenho dos alunos nos módulos."""
     data_atual = datetime.now().strftime('%Y-%m-%d_%H-%M')
-    nome_arquivo = f"desempenho_alunos_{data_atual}.json"
-    caminho_arquivo = os.path.join(settings.BASE_DIR, nome_arquivo)
+    nome_anexo = f"desempenho_alunos_{data_atual}.json"
+    destinatario = getattr(settings, 'BACKUP_RECIPIENT_EMAIL', 'prof.carlospopo@gmail.com')
 
-    # Lista apenas os models relacionados ao desempenho acadêmico/módulos
     modelos_desempenho = [
         'alunos.aluno',
-        'alunos.resultadoleitura',     # Desafio 60s
-        'palavra.resultadoouvirefalar', # Ouvir e Falar
-        'palavra.historicoditado',      # Ditado Eletrônico
+        'alunos.resultadoleitura',      # Desafio 60s
+        'palavra.resultadoouvirefalar',  # Ouvir e Falar
+        'palavra.historicoditado',       # Ditado Eletrônico
     ]
 
+    caminho_temporario = None
     try:
-        # 1. Gera o arquivo JSON filtrado apenas pelos modelos informados
-        with open(caminho_arquivo, 'w', encoding='utf-8') as f:
-            call_command('dumpdata', *modelos_desempenho, '--indent', '2', stdout=f)
+        # Cria arquivo temporário isolado fora da pasta do projeto (permissão 0600)
+        with tempfile.NamedTemporaryFile(
+            mode='w',
+            encoding='utf-8',
+            suffix='.json',
+            prefix='palavreando_backup_',
+            delete=False
+        ) as temp_file:
+            caminho_temporario = temp_file.name
+            call_command('dumpdata', *modelos_desempenho, '--indent', '2', stdout=temp_file)
 
-        print(f"[{datetime.now()}] Dump de desempenho gerado com sucesso: {nome_arquivo}")
+        logger.info("Dump de desempenho gerado com sucesso: %s", nome_anexo)
 
-        # 2. Envia por e-mail
         assunto = f"📊 [Palavreando Mestrado] Relatório de Desempenho dos Alunos - {data_atual}"
         mensagem = (
             "Olá Carlos,\n\n"
@@ -40,18 +50,22 @@ def realizar_backup_banco():
             subject=assunto,
             body=mensagem,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            to=['prof.carlospopo@gmail.com'],
+            to=[destinatario],
         )
 
-        email.attach_file(caminho_arquivo)
-        email.send()
+        with open(caminho_temporario, 'rb') as f:
+            email.attach(nome_anexo, f.read(), 'application/json')
 
-        print(f"[{datetime.now()}] Backup de desempenho enviado com sucesso por e-mail!")
+        email.send(fail_silently=False)
+        logger.info("Backup de desempenho enviado com sucesso para %s", destinatario)
 
-    except Exception as e:
-        print(f"Erro ao processar backup de desempenho: {e}")
+    except Exception:
+        logger.exception("Falha crítica ao processar ou enviar backup de desempenho.")
+        raise
 
     finally:
-        # 3. Remove o arquivo temporário após o envio
-        if os.path.exists(caminho_arquivo):
-            os.remove(caminho_arquivo)
+        if caminho_temporario and os.path.exists(caminho_temporario):
+            try:
+                os.remove(caminho_temporario)
+            except OSError:
+                logger.warning("Não foi possível remover arquivo temporário: %s", caminho_temporario)

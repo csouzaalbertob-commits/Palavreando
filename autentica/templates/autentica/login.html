@@ -4,92 +4,86 @@
 {% block title %}Login — Palavreando{% endblock title %}
 
 {% block main %}
-<body class="bg-light">
-    <!-- Modal de Solicitação Recebida no Lado do Professor -->
-    <div id="modalSolicitacaoAluno" class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 d-none d-flex align-items-center justify-content-center" style="z-index: 1060;">
-        <div class="card shadow-lg border-0 rounded-4 p-4 bg-white text-dark" style="max-width: 480px; width: 90%;">
-            <div class="card-body text-center">
-                <i class="bi bi-person-fill-gear fs-1 text-primary mb-2"></i>
-                <h3 class="fw-bold text-primary">Solicitação de Nível</h3>
-                <p class="fs-5 text-secondary">O aluno <strong id="nomeAlunoSolicitante" class="text-dark">---</strong> deseja jogar no <strong id="nivelSolicitadoAluno" class="text-primary">Nível -</strong>.</p>
+    <!-- Barra de Navegação Pública Compacta (UI-08 / UI-10) -->
+    <nav class="navbar navbar-dark bg-palavreando-primary shadow-sm header-publico">
+        <div class="container d-flex justify-content-between align-items-center gap-2">
+            <a class="navbar-brand fw-bold d-flex align-items-center m-0" href="{% url 'base:home' %}">
+                <img src="{% static 'img/logo.webp' %}" alt="Logo Palavreando" class="logo-publica">
+            </a>
+            <a href="{% url 'autentica:cadastro_professor' %}" class="btn btn-outline-light btn-sm fw-semibold rounded-pill px-3">
+                <i class="bi bi-person-plus-fill me-1"></i> Criar Conta
+            </a>
+        </div>
+    </nav>
 
-                <div class="d-flex justify-content-center gap-3 mt-4">
-                    <button type="button" class="btn btn-success btn-lg fw-bold w-50" onclick="responderSolicitacaoProf('aprovado')">
-                        <i class="bi bi-check-circle-fill me-1"></i> Aprovar
-                    </button>
-                    <button type="button" class="btn btn-outline-danger btn-lg fw-bold w-50" onclick="responderSolicitacaoProf('recusado')">
-                        <i class="bi bi-x-circle-fill me-1"></i> Recusar
-                    </button>
+    <!-- Área Central Flex sem rolagem desnecessária (UI-09) -->
+    <div class="container auth-main">
+        <div class="card border-0 shadow rounded-4 p-3 p-sm-4" style="max-width: 420px; width: 100%;">
+            <h1 class="h4 card-title text-center fw-bold mb-1">Acesso Institucional</h1>
+            <p class="text-center text-muted small mb-3">Utilize suas credenciais SEDUC PA</p>
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small" role="alert">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="id_username" class="form-label fw-semibold small">Usuário / E-mail Institucional</label>
+                    <input type="text"
+                           name="username"
+                           class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                           id="id_username"
+                           autocomplete="username"
+                           placeholder="id@escola.seduc.pa.gov.br"
+                           required>
+                    {% for error in form.username.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
                 </div>
+
+                <div class="mb-3">
+                    <label for="id_password" class="form-label fw-semibold small">Senha</label>
+                    <input type="password"
+                           name="password"
+                           class="form-control {% if form.password.errors %}is-invalid{% endif %}"
+                           id="id_password"
+                           autocomplete="current-password"
+                           required>
+                    {% for error in form.password.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="alert alert-info py-2 px-3 small mb-3" role="alert">
+                    <strong>Domínios permitidos:</strong><br>
+                    • Professor: <code>@escola.seduc.pa.gov.br</code><br>
+                    • Aluno: <code>@aluno.seduc.pa.gov.br</code>
+                </div>
+
+                <button type="submit" class="btn btn-palavreando-primary w-100 py-2 rounded-pill">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Entrar
+                </button>
+            </form>
+
+            <hr class="my-3">
+
+            <p class="text-center small mb-2">
+                Ainda não tem conta? <a href="{% url 'autentica:cadastro_professor' %}" class="fw-semibold">Cadastre-se aqui</a>
+            </p>
+            <div class="text-center">
+                <a href="https://docs.google.com/document/d/1xmLIvi4BirGQjCTGFbhaqv71B8OsTw51Btzl8FJ5ldg/edit?usp=sharing"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-file-earmark-text me-1"></i> Manual do Usuário
+                </a>
             </div>
         </div>
     </div>
-
-    <!-- Barra de Navegação Superior -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
-                <img src="{% static 'img/logo.png' %}" alt="Logo" width="240" height="140" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
-            </a>
-            <div class="d-flex align-items-center text-white">
-                <span class="me-3"><i class="bi bi-person-circle me-1"></i> Prof. {{ user.first_name|default:user.username }}</span>
-                <form action="{% url 'autentica:logout' %}" method="post" class="m-0">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-light btn-sm">Sair</button>
-                </form>
-            </div>
-        </div>
-    </nav>
-    
-        <div class="container d-flex justify-content-center align-items-center min-vh-100">
-            <div class="card shadow p-4" style="max-width: 420px; width: 100%;">
-                <h3 class="card-title text-center mb-2">Acesso Institucional</h3>
-                <p class="text-center text-muted small mb-4">Utilize suas credenciais SEDUC PA</p>
-
-                <form method="post">
-                    {% csrf_token %}
-                    
-                    {% if form.non_field_errors %}
-                        {% for error in form.non_field_errors %}
-                            <div class="alert alert-danger" role="alert">
-                                {{ error }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-
-                    <div class="mb-3">
-                        <label for="id_username" class="form-label">Usuário / E-mail Institucional</label>
-                        <input type="text" name="username" class="form-control {% if form.username.errors %}is-invalid{% endif %}" id="id_username" placeholder="id@escola.seduc.pa.gov.br" required>
-                        {% for error in form.username.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="id_password" class="form-label">Senha</label>
-                        <input type="password" name="password" class="form-control {% if form.password.errors %}is-invalid{% endif %}" id="id_password" required>
-                        {% for error in form.password.errors %}
-                            <div class="invalid-feedback">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="alert alert-info py-2 small" role="alert">
-                        <strong>Domínios permitidos:</strong><br>
-                        • Professor: <code>@escola.seduc.pa.gov.br</code><br>
-                        • Aluno: <code>@aluno.seduc.pa.gov.br</code>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100 mt-2">Entrar</button>
-                </form>
-
-                <hr class="my-4">
-
-                <p class="text-center mb-0">
-                    Ainda não tem conta? <a href="{% url 'autentica:cadastro_professor' %}">Cadastre-se aqui</a>
-                </p>
-                <divisibleby class="text-center mt-5">
-                    <h2>Manual do Usuário: <a href="https://docs.google.com/document/d/1xmLIvi4BirGQjCTGFbhaqv71B8OsTw51Btzl8FJ5ldg/edit?usp=sharing" target="_blank" class="text-decoration-none"><i class="bi bi-file-earmark-text me-1"></i> Manual do Usuário</a></h2>
-            </divisibleby>
-            </div>
-        </div>
 {% endblock main %}

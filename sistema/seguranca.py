@@ -1,8 +1,12 @@
+import logging
 import os
 import sys
 import threading
 import time
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
+
 
 def validar_arquivos_e_ambiente():
     """Valida configurações, diretórios e ambiente sem tocar no ORM/Banco."""
@@ -12,8 +16,12 @@ def validar_arquivos_e_ambiente():
     if settings.DEBUG:
         alertas.append("DEBUG está ativado! Desative em ambiente de produção (aprendi.arvity.com.br).")
 
-    if getattr(settings, 'SECRET_KEY', '') in ['', 'django-insecure-dummy-key', 'sua_chave_padrao']:
-        erros.append("SECRET_KEY é insegura!")
+    secret_key = getattr(settings, 'SECRET_KEY', '')
+    if len(secret_key) < 32 or secret_key in ['', 'django-insecure-dummy-key', 'sua_chave_padrao']:
+        erros.append("SECRET_KEY é insegura ou muito curta (mínimo recomendado: 32 caracteres)!")
+
+    if not getattr(settings, 'EMAIL_HOST_USER', '') or not getattr(settings, 'EMAIL_HOST_PASSWORD', ''):
+        alertas.append("Credenciais SMTP (EMAIL_HOST_USER/PASSWORD) não configuradas no .env.")
 
     diretorios_criticos = [
         ('MEDIA_ROOT', getattr(settings, 'MEDIA_ROOT', None)),
@@ -26,30 +34,29 @@ def validar_arquivos_e_ambiente():
         elif not os.path.exists(caminho):
             try:
                 os.makedirs(caminho, exist_ok=True)
-                print(f"  📁 Diretório {nome} criado: {caminho}")
+                logger.info("Diretório %s criado: %s", nome, caminho)
             except Exception as e:
                 erros.append(f"Não foi possível criar {nome}: {str(e)}")
 
-    if alertas:
-        for a in alertas:
-            print(f"  ⚠️ {a}")
+    for a in alertas:
+        logger.warning("⚠️ %s", a)
 
     if erros and not settings.DEBUG:
-        print("\n❌ ERROS CRÍTICOS DE AMBIENTE DETECTADOS!")
+        for e in erros:
+            logger.error("❌ %s", e)
         sys.exit(1)
 
 
 def verificar_banco_assincrono():
     """Executa o teste de banco de dados após o carregamento completo do Django."""
     def _testar():
-        time.sleep(0.5)  # Aguarda o encerramento do ciclo ready()
+        time.sleep(0.5)
         try:
             from django.db import connection
             connection.ensure_connection()
-            print("  ✅ Conexão com o Banco de Dados verificada com sucesso.\n")
-        except Exception as e:
-            print(f"  ❌ Falha de conexão com o banco de dados: {e}")
+            logger.info("✅ Conexão com o Banco de Dados verificada com sucesso.")
+        except Exception:
+            logger.exception("❌ Falha de conexão com o banco de dados")
 
-    # Roda em thread separada para não bloquear o ciclo de inicialização do AppConfig
     thread = threading.Thread(target=_testar, daemon=True)
     thread.start()

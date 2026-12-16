@@ -10,24 +10,40 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
     <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        .full-width-section {
-            width: 100vw;
-            position: relative;
-            left: 50%;
-            right: 50%;
-            margin-left: -50vw;
-            margin-right: -50vw;
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        .navbar-logo {
+            max-height: 64px;
+            width: auto;
+            object-fit: contain;
+        }
+        @media (min-width: 768px) {
+            .navbar-logo {
+                max-height: 88px;
+            }
         }
         .scrollable-history-container {
             max-height: 450px;
             overflow-y: auto;
             scrollbar-width: thin;
         }
+        .btn-historia {
+            background-color: #6f42c1;
+            border-color: #6f42c1;
+            color: #ffffff;
+        }
+        .btn-historia:hover {
+            background-color: #59339d;
+            border-color: #59339d;
+            color: #ffffff;
+        }
     </style>
 </head>
-<body class="bg-light">
+<body class="bg-light d-flex flex-column min-vh-100">
 
     <!-- Modal de Solicitação Recebida no Lado do Professor -->
     <div id="modalSolicitacaoAluno" class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 d-none d-flex align-items-center justify-content-center" style="z-index: 1060;">
@@ -49,14 +65,14 @@
         </div>
     </div>
 
-    <!-- Barra de Navegação Superior -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
-                <img src="{% static 'img/logo.png' %}" alt="Logo" width="240" height="140" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
+    <!-- Barra de Navegação Superior Responsiva -->
+    <nav class="navbar navbar-dark bg-primary shadow-sm py-2">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <a class="navbar-brand fw-bold d-flex align-items-center m-0" href="#">
+                <img src="{% static 'img/logo.webp' %}" alt="Logo Palavreando" class="navbar-logo">
             </a>
-            <div class="d-flex align-items-center text-white">
-                <span class="me-3"><i class="bi bi-person-circle me-1"></i> Prof. {{ user.first_name|default:user.username }}</span>
+            <div class="d-flex align-items-center text-white flex-wrap gap-2">
+                <span class="small fw-semibold"><i class="bi bi-person-circle me-1"></i> Prof. {{ user.first_name|default:user.username }}</span>
                 <form action="{% url 'autentica:logout' %}" method="post" class="m-0">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-light btn-sm">Sair</button>
@@ -65,24 +81,85 @@
         </div>
     </nav>
 
-    <div class="container py-4">
+    <main class="container py-4 flex-grow-1">
+
+        <!-- Seletor Global de Ciclo Letivo (ACAD-03) -->
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                        <i class="bi bi-calendar-check-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block">Ciclo Acadêmico em Exibição</span>
+                        <strong class="fs-6 text-dark">Ano Letivo {{ ciclo_selecionado.ano }}</strong>
+                        {% if ciclo_selecionado.ativo %}
+                            <span class="badge bg-success ms-1">Vigente</span>
+                        {% else %}
+                            <span class="badge bg-secondary ms-1">Histórico</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <form method="get" class="d-flex align-items-center gap-2">
+                    <label for="selectAnoLetivo" class="form-label mb-0 small fw-bold text-secondary">Ano Letivo:</label>
+                    <select name="ano" id="selectAnoLetivo" class="form-select form-select-sm rounded-pill fw-bold" style="width: auto;" onchange="this.form.submit()">
+                        {% for ciclo in anos_disponiveis %}
+                            <option value="{{ ciclo.ano }}" {% if ciclo.id == ciclo_selecionado.id %}selected{% endif %}>
+                                {{ ciclo.ano }} {% if ciclo.ativo %}(Atual){% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        {% if somente_leitura %}
+        <div class="alert alert-warning border-0 rounded-4 shadow-sm mb-3 d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-lock-fill fs-5 flex-shrink-0"></i>
+            <div class="small">
+                <strong>Modo de Consulta Histórica (Somente Leitura):</strong> Você está visualizando os registros encerrados de <strong>{{ ciclo_selecionado.ano }}</strong>. Novos cadastros e alterações de turma estão desabilitados para este ciclo.
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Dados do Usuário Logado -->
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card border-0 shadow-sm p-3">
-                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        <div>
-                            <h4 class="mb-1 fw-bold">Bem-vindo(a), Prof. {{ user.first_name }} {{ user.last_name }}</h4>
-                            <p class="text-muted mb-0"><i class="bi bi-envelope me-1"></i> {{ user.email }} | <i class="bi bi-person-badge me-1"></i> Usuário: {{ user.username }}</p>
+                    <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+                        <div class="min-w-0">
+                            <h4 class="mb-1 fw-bold text-break">Bem-vindo(a), Prof. {{ user.first_name }} {{ user.last_name }}</h4>
+                            <p class="text-muted mb-0 small text-break">
+                                <i class="bi bi-envelope me-1"></i> {{ user.email }}
+                                <span class="mx-1">|</span>
+                                <i class="bi bi-person-badge me-1"></i> Usuário: {{ user.username }}
+                            </p>
                         </div>
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'alunos:cadastrar_aluno' %}" class="btn btn-success"><i class="bi bi-person-plus-fill me-1"></i> Cadastrar Aluno</a>
-                            <a href="{% url 'palavra:ficha_aluno' %}" class="btn btn-info"><i class="bi bi-person-plus-fill me-1"></i> Ficha do Aluno</a>
-                            <a href="{% url 'palavra:gerenciar_palavras' %}" class="btn btn-danger"><i class="bi bi-file-earmark-text me-1"></i> Inserir Palavra</a>
-                            <a href="{% url 'palavra:cadastrar_frase' %}" class="btn btn-info text-white"><i class="bi bi-quote me-1"></i> Inserir Frases</a>
-                            <a href="{% url 'palavra:cadastrar_historia' %}" class="btn text-white" style="background-color: #6f42c1;"><i class="bi bi-book-half me-1"></i> Inserir História</a>
-                            <a href="{% url 'base:home' %}" class="btn btn-warning text-dark"><i class="bi bi-house-door-fill me-1"></i> Voltar Início</a>
+                        <!-- Botões com flex-wrap e contraste padronizado (UI-01 + UI-06) -->
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if not somente_leitura %}
+                            <a href="{% url 'alunos:cadastrar_aluno' %}" class="btn btn-success flex-grow-1 flex-sm-grow-0">
+                                <i class="bi bi-person-plus-fill me-1"></i> Cadastrar Aluno
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'palavra:ficha_aluno' %}?ano={{ ciclo_selecionado.ano }}" class="btn btn-info text-dark fw-semibold flex-grow-1 flex-sm-grow-0">
+                                <i class="bi bi-file-earmark-person-fill me-1"></i> Ficha do Aluno
+                            </a>
+                            {% if not somente_leitura %}
+                            <a href="{% url 'palavra:gerenciar_palavras' %}" class="btn btn-danger flex-grow-1 flex-sm-grow-0">
+                                <i class="bi bi-file-earmark-text me-1"></i> Inserir Palavra
+                            </a>
+                            <a href="{% url 'palavra:cadastrar_frase' %}" class="btn btn-info text-dark fw-semibold flex-grow-1 flex-sm-grow-0">
+                                <i class="bi bi-quote me-1"></i> Inserir Frases
+                            </a>
+                            <a href="{% url 'palavra:cadastrar_historia' %}" class="btn btn-historia flex-grow-1 flex-sm-grow-0">
+                                <i class="bi bi-book-half me-1"></i> Inserir História
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'base:home' %}" class="btn btn-warning text-dark fw-semibold flex-grow-1 flex-sm-grow-0">
+                                <i class="bi bi-house-door-fill me-1"></i> Voltar Início
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -91,13 +168,13 @@
 
         <!-- Cards de Métricas e Destaques -->
         <div class="row g-3 mb-4">
-            <!-- Card 1: Total de Alunos Cadastrados -->
+            <!-- Card 1: Total de Alunos Matriculados no Ciclo -->
             <div class="col-md-4">
                 <div class="card border-0 shadow-sm border-start border-primary border-4 h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">Alunos Cadastrados</h6>
+                                <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">Alunos no Ciclo ({{ ciclo_selecionado.ano }})</h6>
                                 <h2 class="mb-0 fw-bold text-primary">{{ total_alunos }}</h2>
                             </div>
                             <div class="bg-primary text-white rounded-circle p-3">
@@ -113,12 +190,12 @@
                 <div class="card border-0 shadow-sm border-start border-success border-4 h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div>
+                            <div class="min-w-0 pe-2">
                                 <h6 class="text-success text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">
                                     <i class="bi bi-trophy-fill me-1"></i> Melhor Desempenho
                                 </h6>
                                 {% if melhor_aluno %}
-                                    <h5 class="mb-1 fw-bold">{{ melhor_aluno.nome_completo }}</h5>
+                                    <h5 class="mb-1 fw-bold text-truncate">{{ melhor_aluno.nome_completo }}</h5>
                                     <small class="text-muted">
                                         Pontuação: <span class="badge bg-success">{{ melhor_aluno.maior_pontuacao }} pts</span>
                                         <span class="ms-1">— {{ melhor_aluno.data_recorde|date:"d/m/Y" }}</span>
@@ -127,7 +204,7 @@
                                     <p class="text-muted mb-0 small">Nenhum aluno registrado</p>
                                 {% endif %}
                             </div>
-                            <div class="bg-success text-white rounded-circle p-3">
+                            <div class="bg-success text-white rounded-circle p-3 flex-shrink-0">
                                 <i class="bi bi-star-fill fs-3"></i>
                             </div>
                         </div>
@@ -140,12 +217,12 @@
                 <div class="card border-0 shadow-sm border-start border-warning border-4 h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="text-warning text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">
-                                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Precisa de Apoio
+                            <div class="min-w-0 pe-2">
+                                <h6 class="text-dark text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">
+                                    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Precisa de Apoio
                                 </h6>
                                 {% if aluno_dificuldade %}
-                                    <h5 class="mb-1 fw-bold">{{ aluno_dificuldade.nome_completo }}</h5>
+                                    <h5 class="mb-1 fw-bold text-truncate">{{ aluno_dificuldade.nome_completo }}</h5>
                                     <small class="text-muted">
                                         Pontuação: <span class="badge bg-warning text-dark">{{ aluno_dificuldade.menor_pontuacao }} pts</span>
                                         <span class="ms-1">— {{ aluno_dificuldade.data_recorde|date:"d/m/Y" }}</span>
@@ -154,7 +231,7 @@
                                     <p class="text-muted mb-0 small">Nenhum aluno registrado</p>
                                 {% endif %}
                             </div>
-                            <div class="bg-warning text-dark rounded-circle p-3">
+                            <div class="bg-warning text-dark rounded-circle p-3 flex-shrink-0">
                                 <i class="bi bi-person-exclamation fs-3"></i>
                             </div>
                         </div>
@@ -165,9 +242,9 @@
 
         <!-- Painel Tabela de Recordes e Alunos -->
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0 fw-bold"><i class="bi bi-trophy me-2 text-warning"></i>Recordes de Leitura por Aluno 60s</h5>
-                <span class="badge bg-secondary">{{ total_alunos }} Cadastrados</span>
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="card-title mb-0 fw-bold"><i class="bi bi-trophy me-2 text-warning"></i>Recordes de Leitura por Aluno 60s ({{ ciclo_selecionado.ano }})</h5>
+                <span class="badge bg-secondary">{{ total_alunos }} Matriculado(s)</span>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -187,18 +264,15 @@
                         <tbody>
                             {% for item in alunos_recordes %}
                             <tr class="{% if forloop.first %}table-warning{% elif forloop.last and alunos_recordes|length > 1 %}table-danger{% endif %}">
-                                <!-- Posição -->
                                 <td class="text-center fw-bold fs-6">
                                     {% if forloop.first %}🥇 1º{% elif forloop.counter == 2 %}🥈 2º{% elif forloop.counter == 3 %}🥉 3º{% elif forloop.last and alunos_recordes|length > 1 %}🔻 {{ forloop.counter }}º{% else %}{{ forloop.counter }}º{% endif %}
                                 </td>
-
-                                <!-- Nome do Aluno e Foto -->
                                 <td>
                                     <div class="d-flex align-items-center">
                                         {% if item.aluno.foto %}
                                             <img src="{{ item.aluno.foto.url }}" class="rounded-circle me-2" style="width: 38px; height: 38px; object-fit: cover;">
                                         {% else %}
-                                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 fw-bold" style="width: 38px; height: 38px; font-size: 14px;">
+                                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 fw-bold flex-shrink-0" style="width: 38px; height: 38px; font-size: 14px;">
                                                 {{ item.aluno.nome_completo|slice:":2"|upper }}
                                             </div>
                                         {% endif %}
@@ -210,16 +284,16 @@
                                         {% endif %}
                                     </div>
                                 </td>
-
-                                <!-- Série e Turma -->
-                                <td>{{ item.aluno.serie|default:"" }} - {{ item.aluno.turma|default:"-" }}</td>
-
-                                <!-- Total de Avaliações -->
+                                <td>
+                                    {% if item.matricula %}
+                                        {{ item.matricula.turma.serie|default:"" }} - {{ item.matricula.turma.nome|default:"-" }}
+                                    {% else %}
+                                        {{ item.aluno.serie|default:"" }} - {{ item.aluno.turma|default:"-" }}
+                                    {% endif %}
+                                </td>
                                 <td class="text-center">
                                     <span class="badge bg-light text-dark border">{{ item.total_testes }}</span>
                                 </td>
-
-                                <!-- Tendência de Crescimento da Pronúncia -->
                                 <td class="text-center">
                                     {% if item.tendencia == 'subindo' %}
                                         <span class="badge bg-success bg-opacity-10 text-success border border-success px-2 py-1">
@@ -243,8 +317,6 @@
                                         </span>
                                     {% endif %}
                                 </td>
-
-                                <!-- Maior Pontuação -->
                                 <td class="text-center">
                                     {% if item.maior_pontuacao > 0 %}
                                         <span class="badge bg-success fs-6 px-3 py-2">
@@ -254,8 +326,6 @@
                                         <span class="badge bg-light text-muted border">0 pts</span>
                                     {% endif %}
                                 </td>
-
-                                <!-- Data do Recorde -->
                                 <td class="text-center text-muted fw-semibold">
                                     {% if item.data_recorde %}
                                         <i class="bi bi-calendar3 me-1 text-primary"></i>{{ item.data_recorde|date:"d/m/Y \à\s H:i" }}
@@ -263,10 +333,8 @@
                                         —
                                     {% endif %}
                                 </td>
-
-                                <!-- Ações -->
                                 <td class="text-center">
-                                    <div class="btn-group gap-1" role="group">
+                                    <div class="d-inline-flex flex-wrap justify-content-center gap-1" role="group">
                                         <button type="button" class="btn btn-primary btn-sm" onclick="abrirFichaAluno({{ item.aluno.id }})">
                                             <i class="bi bi-file-earmark-person me-1"></i> Ficha
                                         </button>
@@ -279,7 +347,7 @@
                             {% empty %}
                             <tr>
                                 <td colspan="8" class="text-center py-4 text-muted">
-                                    Nenhum aluno cadastrado no sistema.
+                                    Nenhum aluno matriculado no ano letivo {{ ciclo_selecionado.ano }}.
                                 </td>
                             </tr>
                             {% endfor %}
@@ -290,8 +358,8 @@
         </div>
 
         <!-- Gráfico de Desempenho Geral por Modalidade -->
-        <div class="card p-4 shadow-sm rounded-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="card p-3 p-md-4 shadow-sm rounded-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h5 class="fw-bold text-dark mb-0">
                     <i class="bi bi-graph-up-arrow text-primary me-2"></i>Top 10 Alunos: Desempenho por Modalidade vs. Projeção (60s + Ouvir e Falar)
                 </h5>
@@ -356,7 +424,7 @@
                                                     {% if aluno_rank.foto %}
                                                         <img src="{{ aluno_rank.foto.url }}" alt="{{ aluno_rank.nome_completo }}" class="rounded-circle me-2" style="width: 38px; height: 38px; object-fit: cover;">
                                                     {% else %}
-                                                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2 fw-bold" style="width: 38px; height: 38px;">
+                                                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2 fw-bold flex-shrink-0" style="width: 38px; height: 38px;">
                                                             {{ aluno_rank.nome_completo|slice:":1" }}
                                                         </div>
                                                     {% endif %}
@@ -383,43 +451,39 @@
         <!-- Seção: Histórico Recente de Ditados -->
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 my-3">
             <div class="col-12 w-100 mb-2">
-                <div class="card border-0 shadow-sm rounded-4 p-3 bg-light">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
                     <h5 class="fw-bold text-primary mb-0"><i class="bi bi-clock-history me-2"></i>Histórico Recente de Ditados</h5>
-                    <small class="text-muted">Desempenho dos alunos na escrita por ditado eletrônico</small>
+                    <small class="text-muted">Desempenho dos alunos na escrita por ditado eletrônico ({{ ciclo_selecionado.ano }})</small>
                 </div>
             </div>
 
             {% for item in cards_alunos_ditado %}
             <div class="col">
                 <div class="card border-0 shadow-sm rounded-4 mb-4 h-100">
-                    
-                    <!-- Cabeçalho do Card (Clicável para recolher/expandir) -->
-                    <div class="card-header bg-primary text-white p-3 rounded-top-4 d-flex justify-content-between align-items-center" 
+                    <div class="card-header bg-primary text-white p-3 rounded-top-4 d-flex justify-content-between align-items-center gap-2" 
                         data-bs-toggle="collapse" 
                         data-bs-target="#collapseAluno{{ item.aluno.id }}" 
                         aria-expanded="true" 
                         aria-controls="collapseAluno{{ item.aluno.id }}"
                         style="cursor: pointer; user-select: none;">
                         
-                        <div class="d-flex align-items-center gap-3">
-                            <div>
-                                {% if item.aluno.foto %}
-                                    <img src="{{ item.aluno.foto.url }}" alt="{{ item.aluno.nome_completo }}" class="rounded-circle border border-2 border-white shadow-sm" style="width: 45px; height: 45px; object-fit: cover;">
-                                {% else %}
-                                    <div class="bg-white text-primary rounded-circle fw-bold d-flex align-items-center justify-content-center shadow-sm" style="width: 45px; height: 45px; font-size: 1.1rem;">
-                                        {{ item.aluno.nome_completo|slice:":1"|upper }}
-                                    </div>
-                                {% endif %}
-                            </div>
-                            <div>
-                                <h5 class="mb-0 fw-bold">{{ item.aluno.nome_completo }}</h5>
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            {% if item.aluno.foto %}
+                                <img src="{{ item.aluno.foto.url }}" alt="{{ item.aluno.nome_completo }}" class="rounded-circle border border-2 border-white shadow-sm flex-shrink-0" style="width: 45px; height: 45px; object-fit: cover;">
+                            {% else %}
+                                <div class="bg-white text-primary rounded-circle fw-bold d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 45px; height: 45px; font-size: 1.1rem;">
+                                    {{ item.aluno.nome_completo|slice:":1"|upper }}
+                                </div>
+                            {% endif %}
+                            <div class="min-w-0">
+                                <h5 class="mb-0 fw-bold text-truncate">{{ item.aluno.nome_completo }}</h5>
                                 <small class="text-white-50">
                                     <strong>{{ item.qtd_ditados }}</strong> ditado(s) realizado(s)
                                 </small>
                             </div>
                         </div>
 
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
                             <span class="badge bg-white text-primary fs-6 px-3 py-2 rounded-pill shadow-sm">
                                 <strong>{{ item.media_pontos }}</strong> pts
                             </span>
@@ -427,7 +491,6 @@
                         </div>
                     </div>
 
-                    <!-- Corpo do Card -->
                     <div class="collapse show" id="collapseAluno{{ item.aluno.id }}">
                         <div class="card-body p-4">
                             <div class="row g-2 mb-3">
@@ -452,16 +515,16 @@
                             <div class="list-group list-group-flush scrollable-history-container">
                                 {% for historico in item.historicos %}
                                     <div class="list-group-item px-0 py-3 border-bottom">
-                                        <div class="d-flex justify-content-between align-items-start mb-1">
-                                            <span class="fw-bold text-dark me-2">Original: {{ historico.texto_original }}</span>
-                                            <span class="badge bg-primary rounded-pill">{{ historico.pontuacao }} pts</span>
+                                        <div class="d-flex justify-content-between align-items-start mb-1 gap-2">
+                                            <span class="fw-bold text-dark">Original: {{ historico.texto_original }}</span>
+                                            <span class="badge bg-primary rounded-pill flex-shrink-0">{{ historico.pontuacao }} pts</span>
                                         </div>
                                         <div class="text-muted small mb-1">
                                             <i class="bi bi-chat-quote me-1"></i> Ditado: <em>"{{ historico.texto_digitado }}"</em>
                                         </div>
                                         {% if historico.erros_palavra %}
                                             <div>
-                                                <small class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <small class="badge bg-danger-subtle text-danger border border-danger-subtle text-wrap text-start">
                                                     Erros: {{ historico.erros_palavra }}
                                                 </small>
                                             </div>
@@ -471,128 +534,114 @@
                             </div>
                         </div>
                     </div>
-
                 </div>
             </div>
             {% empty %}
                 <div class="col-12">
                     <div class="alert alert-info rounded-4 text-center p-4">
-                        Nenhum ditado foi realizado até o momento.
+                        Nenhum ditado foi realizado no ano letivo {{ ciclo_selecionado.ano }}.
                     </div>
                 </div>
             {% endfor %}
         </div>
-    </div>
 
-    <!-- Seção: Leitura e Compreensão de Histórias -->
-    <div class="card p-4 shadow-sm rounded-4 mb-4 bg-light overflow-hidden">
-        
-        <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom">
-            <div>
-                <h5 class="fw-bold text-dark mb-0 fs-6">
-                    <i class="bi bi-journal-check text-purple me-2" style="color: #6f42c1;"></i>Leitura e Compreensão de Histórias
-                </h5>
-                <small class="text-muted">Acompanhamento dos blocos lidos e respostas enviadas pelos alunos</small>
+        <!-- Seção: Leitura e Compreensão de Histórias -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0 fs-6">
+                        <i class="bi bi-journal-check me-2" style="color: #6f42c1;"></i>Leitura e Compreensão de Histórias
+                    </h5>
+                    <small class="text-muted">Acompanhamento dos blocos lidos e respostas enviadas pelos alunos ({{ ciclo_selecionado.ano }})</small>
+                </div>
+                <span class="badge bg-secondary rounded-pill px-3 py-2 fw-semibold">
+                    {{ leituras|length }} História(s) em Andamento
+                </span>
             </div>
-            <span class="badge bg-secondary rounded-pill px-3 py-2 fw-semibold">
-                {{ leituras|length }} História(s) em Andamento
-            </span>
-        </div>
 
-        <!-- Corpo do Card -->
-        <div class="card-body p-4">
-            <div class="table-responsive bg-white rounded-3 border">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="ps-3" style="width: 25%;">Aluno</th>
-                            <th style="width: 25%;">História</th>
-                            <th class="text-center" style="width: 20%;">Blocos Lidos</th>
-                            <th class="text-center" style="width: 15%;">Última Leitura</th>
-                            <th class="text-end pe-3" style="width: 15%;">Compreensão</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in leituras %}
-                        <tr>
-                            <!-- Aluno -->
-                            <td class="ps-3 fw-bold text-dark">
-                                <i class="bi bi-person-circle text-secondary me-2"></i>{{ item.aluno_nome }}
-                            </td>
-
-                            <!-- História -->
-                            <td class="fw-semibold text-secondary">
-                                <i class="bi bi-book me-1"></i>{{ item.historia_titulo }}
-                            </td>
-
-                            <!-- Indicador de Blocos Lidos -->
-                            <td class="text-center">
-                                <div class="d-flex align-items-center justify-content-center gap-2">
-                                    <div class="progress flex-grow-1" style="height: 8px; max-width: 100px;">
-                                        <div class="progress-bar" style="width: {% widthratio item.blocos_lidos item.total_blocos_historia 100 %}%; background-color: #6f42c1;"></div>
+            <div class="card-body p-3 p-md-4 bg-white">
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3" style="width: 25%;">Aluno</th>
+                                <th style="width: 25%;">História</th>
+                                <th class="text-center" style="width: 20%;">Blocos Lidos</th>
+                                <th class="text-center" style="width: 15%;">Última Leitura</th>
+                                <th class="text-end pe-3" style="width: 15%;">Compreensão</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in leituras %}
+                            <tr>
+                                <td class="ps-3 fw-bold text-dark">
+                                    <i class="bi bi-person-circle text-secondary me-2"></i>{{ item.aluno_nome }}
+                                </td>
+                                <td class="fw-semibold text-secondary">
+                                    <i class="bi bi-book me-1"></i>{{ item.historia_titulo }}
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex align-items-center justify-content-center gap-2">
+                                        <div class="progress flex-grow-1" style="height: 8px; max-width: 100px;">
+                                            <div class="progress-bar" style="width: {% widthratio item.blocos_lidos item.total_blocos_historia 100 %}%; background-color: #6f42c1;"></div>
+                                        </div>
+                                        <span class="badge bg-light text-dark border fw-bold">
+                                            {{ item.blocos_lidos }}/{{ item.total_blocos_historia }}
+                                        </span>
                                     </div>
-                                    <span class="badge bg-purple-subtle text-dark border fw-bold">
-                                        {{ item.blocos_lidos }}/{{ item.total_blocos_historia }}
-                                    </span>
-                                </div>
-                            </td>
-
-                            <!-- Data/Hora da Leitura -->
-                            <td class="text-center text-muted small">
-                                {{ item.ultima_data|date:"d/m/Y H:i" }}
-                            </td>
-
-                            <!-- Ação de Expandir Detalhes da Compreensão -->
-                            <td class="text-end pe-3">
-                                <button class="btn btn-outline-primary btn-sm rounded-pill fw-semibold px-3" type="button" data-bs-toggle="collapse" data-bs-target="#detalhesLeitura{{ forloop.counter }}">
-                                    <i class="bi bi-eye-fill me-1"></i> Ver Respostas
-                                </button>
-                            </td>
-                        </tr>
-
-                        <!-- Linha Expansível contendo as Respostas do Aluno -->
-                        <tr class="p-0 border-0">
-                            <td colspan="5" class="p-0 border-0">
-                                <div class="collapse bg-light p-3 border-bottom" id="detalhesLeitura{{ forloop.counter }}">
-                                    <div class="card card-body border-0 shadow-sm rounded-3">
-                                        <h6 class="fw-bold text-dark mb-3 fs-7">
-                                            <i class="bi bi-chat-left-text me-1 text-primary"></i> Respostas de Compreensão Enviadas por {{ item.aluno_nome }}:
-                                        </h6>
-                                        
-                                        <div class="row g-2">
-                                            {% for resp in item.respostas %}
-                                            <div class="col-md-6">
-                                                <div class="p-3 bg-light rounded-3 border">
-                                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                                        <span class="badge bg-secondary rounded-pill">Bloco {{ resp.ordem_bloco }}</span>
-                                                        <small class="text-muted">
-                                                            <i class="bi {% if resp.tipo_resposta == 'voz' %}bi-mic-fill text-danger{% else %}bi-keyboard-fill text-primary{% endif %} me-1"></i>
-                                                            {{ resp.tempo }}s de resposta
-                                                        </small>
+                                </td>
+                                <td class="text-center text-muted small">
+                                    {{ item.ultima_data|date:"d/m/Y H:i" }}
+                                </td>
+                                <td class="text-end pe-3">
+                                    <button class="btn btn-outline-primary btn-sm rounded-pill fw-semibold px-3" type="button" data-bs-toggle="collapse" data-bs-target="#detalhesLeitura{{ forloop.counter }}">
+                                        <i class="bi bi-eye-fill me-1"></i> Ver Respostas
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="p-0 border-0">
+                                <td colspan="5" class="p-0 border-0">
+                                    <div class="collapse bg-light p-3 border-bottom" id="detalhesLeitura{{ forloop.counter }}">
+                                        <div class="card card-body border-0 shadow-sm rounded-3">
+                                            <h6 class="fw-bold text-dark mb-3">
+                                                <i class="bi bi-chat-left-text me-1 text-primary"></i> Respostas de Compreensão Enviadas por {{ item.aluno_nome }}:
+                                            </h6>
+                                            <div class="row g-2">
+                                                {% for resp in item.respostas %}
+                                                <div class="col-md-6">
+                                                    <div class="p-3 bg-light rounded-3 border">
+                                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                                            <span class="badge bg-secondary rounded-pill">Bloco {{ resp.ordem_bloco }}</span>
+                                                            <small class="text-muted">
+                                                                <i class="bi {% if resp.tipo_resposta == 'voz' %}bi-mic-fill text-danger{% else %}bi-keyboard-fill text-primary{% endif %} me-1"></i>
+                                                                {{ resp.tempo }}s de resposta
+                                                            </small>
+                                                        </div>
+                                                        <p class="mb-0 text-dark fw-semibold mt-2" style="font-size: 0.9rem;">
+                                                            "{{ resp.resposta_aluno }}"
+                                                        </p>
                                                     </div>
-                                                    <p class="mb-0 text-dark fw-semibold mt-2" style="font-size: 0.9rem;">
-                                                        "{{ resp.resposta_aluno }}"
-                                                    </p>
                                                 </div>
+                                                {% endfor %}
                                             </div>
-                                            {% endfor %}
                                         </div>
                                     </div>
-                                </div>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted small">
-                                Nenhuma leitura de história registrada até o momento.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted small">
+                                    Nenhuma leitura de história registrada no ano letivo {{ ciclo_selecionado.ano }}.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
-    </div>
+
+    </main>
 
     <!-- MODAL DIAGNÓSTICO E FICHA DO ALUNO -->
     <div class="modal fade" id="modalFichaAluno" tabindex="-1" aria-labelledby="modalFichaAlunoLabel" aria-hidden="true">
@@ -600,16 +649,15 @@
             <div class="modal-content border-0 shadow-lg rounded-4">
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title fw-bold" id="modalFichaAlunoLabel">
-                        <i class="bi bi-file-earmark-bar-graph me-2"></i>Relatório Pedagógico do Aluno
+                        <i class="bi bi-file-earmark-bar-graph me-2"></i>Relatório Pedagógico do Aluno ({{ ciclo_selecionado.ano }})
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <!-- Cabeçalho do Aluno -->
                     <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 mb-4 border">
-                        <img id="modalAlunoFoto" src="{% static 'img/avatar_placeholder.png' %}" class="rounded-circle border border-2 border-primary" style="width: 75px; height: 75px; object-fit: cover;">
-                        <div>
-                            <h4 id="modalAlunoNome" class="fw-bold mb-1 text-primary">Carregando...</h4>
+                        <img id="modalAlunoFoto" src="{% static 'img/avatar_placeholder.png' %}" class="rounded-circle border border-2 border-primary flex-shrink-0" style="width: 75px; height: 75px; object-fit: cover;">
+                        <div class="min-w-0">
+                            <h4 id="modalAlunoNome" class="fw-bold mb-1 text-primary text-break">Carregando...</h4>
                             <p class="text-muted mb-0">
                                 <span id="modalAlunoSerieTurma" class="badge bg-secondary me-2">---</span>
                                 Total de Avaliações: <strong id="modalAlunoTotalTestes" class="text-dark">0</strong>
@@ -617,7 +665,6 @@
                         </div>
                     </div>
 
-                    <!-- Métricas Principais -->
                     <div class="row g-3 mb-4 text-center">
                         <div class="col-md-4">
                             <div class="p-3 border rounded-3 bg-white shadow-sm">
@@ -639,11 +686,10 @@
                         </div>
                     </div>
 
-                    <!-- Detalhamento de Erros e Atrasos -->
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="card h-100 border-0 bg-light p-3">
-                                <h6 class="fw-bold text-warning mb-2"><i class="bi bi-clock-history me-1"></i> Palavras Demoradas</h6>
+                                <h6 class="fw-bold text-dark mb-2"><i class="bi bi-clock-history text-warning me-1"></i> Palavras Demoradas</h6>
                                 <ul id="modalListaDemoras" class="list-group list-group-flush small"></ul>
                             </div>
                         </div>
@@ -660,16 +706,15 @@
                             </div>
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
     </div>
 
-    <footer>
+    <footer class="py-3 bg-white border-top mt-auto">
         <div class="container text-center text-muted small">
-            <p class="mb-0">© 2026 Sistema de Leitura Interativa por Voz.</p>
-            <p class="mb-0">Desenvolvido por <a href="https://www.linkedin.com/in/carlos-alberto-brito-de-souza-873a58384/" target="_blank" class="text-decoration-none">Carlos Brito</a> e <a href="https://www.linkedin.com/in/alessandra-jastes-33b28169/" target="_blank" class="text-decoration-none">Alessandra Jastes</a>.</p>
+            <p class="mb-1">© 2026 Sistema de Leitura Interativa por Voz.</p>
+            <p class="mb-1">Desenvolvido por <a href="https://www.linkedin.com/in/carlos-alberto-brito-de-souza-873a58384/" target="_blank" class="text-decoration-none">Carlos Brito</a> e <a href="https://www.linkedin.com/in/alessandra-jastes-33b28169/" target="_blank" class="text-decoration-none">Alessandra Jastes</a>.</p>
             <p class="mb-0">Todos os direitos reservados.</p>
             <div class="mb-0 app-version">
                 v{{ APP_VERSION }}
@@ -680,64 +725,65 @@
     <!-- Scripts Bootstrap e Gráficos -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-    let solicitacaoIdPendente = null;
-    let intervalChecagemProf = null;
+        const ANO_LETIVO_SELECIONADO = "{{ ciclo_selecionado.ano }}";
+        const AVATAR_PADRAO_URL = "{% static 'img/avatar_placeholder.png' %}";
+        let solicitacaoIdPendente = null;
+        let intervalChecagemProf = null;
 
-    function getCsrfToken() {
-        return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
-    }
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        }
 
-    // 1. Checa a cada 3 segundos se algum aluno solicitou mudança de nível
-    function verificarSolicitacoesPendentes() {
-        fetch('/palavra/api/solicitacao/pendente/')
+        function verificarSolicitacoesPendentes() {
+            fetch('/palavra/api/solicitacao/pendente/')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'tem_solicitacao') {
+                        solicitacaoIdPendente = data.solicitacao_id;
+                        document.getElementById('nomeAlunoSolicitante').innerText = data.aluno_nome;
+                        document.getElementById('nivelSolicitadoAluno').innerText = `Nível ${data.nivel}`;
+                        document.getElementById('modalSolicitacaoAluno').classList.remove('d-none');
+                    } else if (data.status === 'sem_solicitacao') {
+                        document.getElementById('modalSolicitacaoAluno').classList.add('d-none');
+                    }
+                })
+                .catch(err => console.error("Erro ao checar solicitações:", err));
+        }
+
+        function responderSolicitacaoProf(acao) {
+            if (!solicitacaoIdPendente) return;
+
+            fetch(`/palavra/api/solicitacao/responder/${solicitacaoIdPendente}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body: JSON.stringify({ 'status': acao })
+            })
             .then(res => res.json())
             .then(data => {
-                if (data.status === 'tem_solicitacao') {
-                    solicitacaoIdPendente = data.solicitacao_id;
-                    document.getElementById('nomeAlunoSolicitante').innerText = data.aluno_nome;
-                    document.getElementById('nivelSolicitadoAluno').innerText = `Nível ${data.nivel}`;
-                    
-                    // Exibe o modal na tela do professor
-                    document.getElementById('modalSolicitacaoAluno').classList.remove('d-none');
-                } else if (data.status === 'sem_solicitacao') {
-                    // Oculta se não houver pendências
+                if (data.status === 'sucesso') {
                     document.getElementById('modalSolicitacaoAluno').classList.add('d-none');
+                    solicitacaoIdPendente = null;
                 }
             })
-            .catch(err => console.error("Erro ao checar solicitações:", err));
-    }
+            .catch(err => console.error("Erro ao responder solicitação:", err));
+        }
 
-    // 2. Responde à solicitação (Aprovar / Recusar)
-    function responderSolicitacaoProf(acao) {
-        if (!solicitacaoIdPendente) return;
+        document.addEventListener("DOMContentLoaded", () => {
+            verificarSolicitacoesPendentes();
+            intervalChecagemProf = setInterval(verificarSolicitacoesPendentes, 3000);
+        });
 
-        fetch(`/palavra/api/solicitacao/responder/${solicitacaoIdPendente}/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': getCsrfToken()
-            },
-            body: JSON.stringify({ 'status': acao })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.status === 'sucesso') {
-                document.getElementById('modalSolicitacaoAluno').classList.add('d-none');
-                solicitacaoIdPendente = null;
+        window.addEventListener("beforeunload", () => {
+            if (intervalChecagemProf) {
+                clearInterval(intervalChecagemProf);
             }
-        })
-        .catch(err => console.error("Erro ao responder solicitação:", err));
-    }
-
-    // Inicia a verificação contínua ao carregar o dashboard
-    document.addEventListener("DOMContentLoaded", () => {
-        verificarSolicitacoesPendentes();
-        intervalChecagemProf = setInterval(verificarSolicitacoesPendentes, 3000);
-    });
-</script>
+        });
+    </script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            // Inicialização do Gráfico das Três Séries (60s, Ouvir e Falar, e Projeção)
             const ctx = document.getElementById('graficoEvolucao').getContext('2d');
 
             const labelsAlunos = {{ labels_grafico_json|safe }};
@@ -791,24 +837,20 @@
             });
         });
 
-        // Função para Abrir a Ficha do Aluno via AJAX
         function abrirFichaAluno(alunoId) {
-            fetch(`/alunos/api/ficha-aluno/${alunoId}/`)
+            fetch(`/alunos/api/ficha-aluno/${alunoId}/?ano=${encodeURIComponent(ANO_LETIVO_SELECIONADO)}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.sucesso) {
-                        document.getElementById('modalAlunoNome').innerText = data.nome;
-                        document.getElementById('modalAlunoSerieTurma').innerText = `${data.serie || ''} - ${data.turma || ''}`;
-                        document.getElementById('modalAlunoTotalTestes').innerText = data.total_testes;
-                        document.getElementById('modalAlunoPPM').innerText = data.ppm;
-                        document.getElementById('modalAlunoPrecisao').innerText = `${data.precisao}%`;
-                        document.getElementById('modalAlunoMaiorPontuacao').innerText = `${data.maior_pontuacao} pts`;
+                        document.getElementById('modalAlunoNome').textContent = data.nome;
+                        document.getElementById('modalAlunoSerieTurma').textContent = `${data.serie || ''} - ${data.turma || ''}`;
+                        document.getElementById('modalAlunoTotalTestes').textContent = data.total_testes;
+                        document.getElementById('modalAlunoPPM').textContent = data.ppm;
+                        document.getElementById('modalAlunoPrecisao').textContent = `${data.precisao}%`;
+                        document.getElementById('modalAlunoMaiorPontuacao').textContent = `${data.maior_pontuacao} pts`;
 
-                        if (data.foto_url) {
-                            document.getElementById('modalAlunoFoto').src = data.foto_url;
-                        }
+                        document.getElementById('modalAlunoFoto').src = data.foto_url || AVATAR_PADRAO_URL;
 
-                        // Preenche listas
                         preencherListaModal('modalListaDemoras', data.palavras_demoradas);
                         preencherListaModal('modalListaPuladas', data.palavras_ignoradas);
                         preencherListaModal('modalListaErradas', data.palavras_errou);
@@ -822,16 +864,19 @@
 
         function preencherListaModal(elementId, lista) {
             const el = document.getElementById(elementId);
-            el.innerHTML = '';
+            el.replaceChildren();
             if (lista && lista.length > 0) {
                 lista.forEach(item => {
                     const li = document.createElement('li');
                     li.className = 'list-group-item bg-transparent border-0 px-0 py-1';
-                    li.innerText = `• ${item}`;
+                    li.textContent = `• ${item}`;
                     el.appendChild(li);
                 });
             } else {
-                el.innerHTML = '<li class="list-group-item bg-transparent border-0 px-0 py-1 text-muted">Nenhum registro</li>';
+                const li = document.createElement('li');
+                li.className = 'list-group-item bg-transparent border-0 px-0 py-1 text-muted';
+                li.textContent = 'Nenhum registro';
+                el.appendChild(li);
             }
         }
     </script>

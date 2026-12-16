@@ -6,29 +6,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Desafio dos 60 Segundos — Palavreando</title>
     
-    <!-- Google Fonts: Montserrat (Sem Serifa, Garrafal e de Alta Legibilidade) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 
-    <!-- Bootstrap 5 CSS e Ícones -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 
     <style>
-        /* Estilização Principal da Fonte Garrafal Sem Serifa */
-        body {
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
             font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
         .card-palavra {
             font-family: 'Montserrat', sans-serif;
-            font-size: 4.5rem; /* Tamanho garrafal expandido */
-            font-weight: 900; /* Peso extra em negrito */
-            text-transform: uppercase; /* Força letras garrafais maiúsculas */
-            letter-spacing: 4px; /* Espaçamento claro entre caracteres */
+            font-size: clamp(2.2rem, 9vw, 4.5rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
             color: #0d6efd;
-            min-height: 220px;
+            min-height: 200px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -37,10 +36,11 @@
             border-radius: 1.25rem;
             user-select: none;
             word-break: break-word;
+            padding: 1rem;
         }
 
         .timer-badge {
-            font-size: 1.8rem;
+            font-size: 1.5rem;
             font-weight: 800;
         }
 
@@ -61,23 +61,24 @@
         }
     </style>
 </head>
-<body class="bg-light py-4">
-    <header class="bg-primary text-white py-3 shadow-sm w-100 mb-0">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-2">
-                <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
-                    <img src="{% static 'img/logo.png' %}" alt="Logo" width="180" height="auto" class="d-inline-block align-text-top me-2" style="object-fit: contain;">
+<body class="bg-light min-vh-100 d-flex flex-column justify-content-between">
+    <header class="bg-primary text-white py-3 shadow-sm w-100 mb-4">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+                <a class="navbar-brand fw-bold d-flex align-items-center m-0" href="{% url 'autentica:dashboard' %}">
+                    <img src="{% static 'img/logo.webp' %}" alt="Logo Palavreando" width="160" height="auto" class="d-inline-block align-text-top" style="object-fit: contain;">
                 </a>
-                <h2 class="h4 mb-0 fw-bold fonte-garrafal text-white">Carteirinha de Estudante</h2>
+                <h2 class="h4 mb-0 fw-bold fonte-garrafal text-white">Desafio dos 60 Segundos</h2>
             </div>
             <a href="{% url 'autentica:dashboard' %}" class="btn btn-light text-primary fw-bold rounded-pill">
                 <i class="bi bi-arrow-left-circle-fill me-1"></i> Voltar ao Dashboard
             </a>
         </div>
     </header>
-    <div class="container" style="max-width: 700px;">
+
+    <main class="container flex-grow-1 mb-4" style="max-width: 700px;">
         <!-- Cabeçalho com Infos do Aluno -->
-        <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded-4 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 bg-white p-3 rounded-4 shadow-sm">
             <div>
                 <span class="text-muted small">Aluno(a):</span>
                 <h4 class="fw-bold mb-0 text-dark">{{ aluno.nome_completo|default:"Aluno Desconhecido" }}</h4>
@@ -91,10 +92,10 @@
 
         <!-- Card Principal do Jogo -->
         <div class="card shadow-lg border-0 rounded-4 text-center">
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 
-                <!-- Barra Superior: Cronômetro e Alerta de Pontos da Palavra -->
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <!-- Barra Superior: Cronômetro e Alerta de Pontos -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="badge bg-danger p-2 px-3 rounded-pill timer-badge">
                         <i class="bi bi-stopwatch me-1"></i> <span id="tempo-restante">60</span>s
                     </div>
@@ -115,25 +116,25 @@
                     </div>
                 </div>
 
-                <!-- Exibição da Palavra em Fonte Garrafal Sem Serifa -->
+                <!-- Exibição da Palavra em Fonte Garrafal -->
                 <div class="card-palavra mb-4 shadow-sm" id="box-palavra">
                     CARREGANDO...
                 </div>
 
                 <!-- Botões de Ação -->
                 <div class="row g-2">
-                    <div class="col-4">
+                    <div class="col-12 col-sm-4">
                         <button id="btn-ouvir" class="btn btn-outline-primary btn-lg w-100 fw-bold py-3" onclick="ouvirPalavra()">
                             <i class="bi bi-volume-up-fill me-1"></i> Ouvir
                         </button>
                     </div>
-                    <div class="col-4">
-                        <button id="btn-repetir" class="btn btn-outline-info btn-lg w-100 fw-bold py-3" onclick="solicitarRepeticao()">
+                    <div class="col-12 col-sm-4">
+                        <button id="btn-repetir" class="btn btn-outline-info text-dark btn-lg w-100 fw-bold py-3" onclick="solicitarRepeticao()">
                             <i class="bi bi-arrow-counterclockwise me-1"></i> Repetir
                         </button>
                     </div>
-                    <div class="col-4">
-                        <button id="btn-pular" class="btn btn-outline-warning btn-lg w-100 fw-bold py-3" onclick="pularPalavra()">
+                    <div class="col-12 col-sm-4">
+                        <button id="btn-pular" class="btn btn-outline-warning text-dark btn-lg w-100 fw-bold py-3" onclick="pularPalavra()">
                             <i class="bi bi-skip-forward-fill me-1"></i> Pular
                         </button>
                     </div>
@@ -141,13 +142,13 @@
 
             </div>
         </div>
-    </div>
+    </main>
 
     <!-- Modal de Fim do Tempo -->
     <div class="modal fade" id="modalFimJogo" data-bs-backdrop="static" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content text-center p-4 rounded-4">
-                <h2 class="fw-bold text-primary mb-2">Tempo Esgotado! ⏱️</h2>
+                <h2 class="fw-bold text-primary mb-2">Tempo Esgotado!</h2>
                 <p class="text-muted">Parabéns pelo esforço!</p>
                 <hr>
                 <div class="my-3">
@@ -187,7 +188,6 @@
         let timerPontuacaoPalavra = null;
         let pontosPalavraAtual = 10;
 
-        // Métricas do Banco de Dados
         let acertos = 0;
         let ignoradas = 0;
         let palavrasDemoradas = [];
@@ -196,6 +196,33 @@
 
         let recognition = null;
         let micAtivo = false;
+        let salvando = false;
+
+        function setStatusVoz(texto, classe = "text-muted fst-italic") {
+            const el = document.getElementById('status-voz');
+            if (!el) return;
+            el.className = `small ${classe}`;
+            el.textContent = texto;
+        }
+
+        function liberarHardwareETimers() {
+            micAtivo = false;
+            if (recognition) {
+                try { recognition.stop(); } catch (e) {}
+                recognition = null;
+            }
+            if (timerGlobal) {
+                clearInterval(timerGlobal);
+                timerGlobal = null;
+            }
+            if (timerPontuacaoPalavra) {
+                clearInterval(timerPontuacaoPalavra);
+                timerPontuacaoPalavra = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
 
         function normalizarTexto(texto) {
             return String(texto)
@@ -213,8 +240,9 @@
 
         function ouvirPalavra() {
             const palavraAtualTexto = obterTextoPalavra(palavras[indiceAtual]);
-            if (!palavraAtualTexto) return;
+            if (!palavraAtualTexto || !('speechSynthesis' in window)) return;
 
+            window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(palavraAtualTexto);
             utterance.lang = 'pt-BR';
             window.speechSynthesis.speak(utterance);
@@ -231,7 +259,7 @@
             });
 
             ouvirPalavra();
-            document.getElementById('status-voz').innerHTML = `<span class="text-info fw-bold">Repetindo palavra... (${tempoGastoSec}s decorridos)</span>`;
+            setStatusVoz(`Repetindo palavra... (${tempoGastoSec}s decorridos)`, "text-info fw-bold");
         }
 
         function pularPalavra() {
@@ -252,7 +280,7 @@
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
             if (!SpeechRecognition) {
-                document.getElementById('status-voz').innerText = "Reconhecimento de voz não suportado neste navegador. Use o Google Chrome.";
+                setStatusVoz("Reconhecimento de voz não suportado neste navegador. Use o Google Chrome.");
                 return;
             }
 
@@ -267,26 +295,25 @@
 
             recognition.onstart = () => {
                 micAtivo = true;
-                document.getElementById('mic-status-text').innerText = "Microfone Ativo 🎙️";
+                document.getElementById('mic-status-text').textContent = "Microfone Ativo";
                 document.getElementById('btn-iniciar-mic').className = "btn btn-sm btn-success rounded-pill px-3 mb-2 mic-active fw-bold";
-                document.getElementById('status-voz').innerText = "Ouvindo... Fale a palavra ou o comando!";
+                setStatusVoz("Ouvindo... Fale a palavra ou o comando!");
             };
 
             recognition.onresult = (event) => {
                 const transcricaoBruta = event.results[event.results.length - 1][0].transcript;
                 const somOuvido = normalizarTexto(transcricaoBruta);
 
-                document.getElementById('status-voz').innerHTML = `Ouvido: <strong>"${transcricaoBruta}"</strong>`;
+                setStatusVoz(`Ouvido: "${transcricaoBruta.trim()}"`);
 
-                // Comandos por Voz
                 if (somOuvido.includes('pular') || somOuvido.includes('passar')) {
-                    document.getElementById('status-voz').innerHTML = `<span class="text-warning fw-bold">Comando reconhecido: Pular</span>`;
+                    setStatusVoz("Comando reconhecido: Pular", "text-warning fw-bold");
                     pularPalavra();
                     return;
                 }
 
                 if (somOuvido.includes('repetir') || somOuvido.includes('de novo')) {
-                    document.getElementById('status-voz').innerHTML = `<span class="text-info fw-bold">Comando reconhecido: Repetir</span>`;
+                    setStatusVoz("Comando reconhecido: Repetir", "text-info fw-bold");
                     solicitarRepeticao();
                     return;
                 }
@@ -296,19 +323,18 @@
                     return;
                 }
 
-                // Validação de Leitura
                 const palavraAtualTexto = obterTextoPalavra(palavras[indiceAtual]);
                 const palavraEsperada = normalizarTexto(palavraAtualTexto);
 
                 if (somOuvido === palavraEsperada || somOuvido.includes(palavraEsperada)) {
-                    document.getElementById('status-voz').innerHTML = `<span class="text-success fw-bold">✓ Correto! (${palavraAtualTexto.toUpperCase()})</span>`;
+                    setStatusVoz(`✓ Correto! (${palavraAtualTexto.toUpperCase()})`, "text-success fw-bold");
                     processarAcerto();
                 } else {
                     palavrasErradas.push({
                         palavra_real: palavraAtualTexto,
                         palavra_errada: transcricaoBruta.trim()
                     });
-                    document.getElementById('status-voz').innerHTML = `<span class="text-danger fw-bold">✗ Falou: "${transcricaoBruta.trim()}" (Esperado: ${palavraAtualTexto.toUpperCase()})</span>`;
+                    setStatusVoz(`✗ Falou: "${transcricaoBruta.trim()}" (Esperado: ${palavraAtualTexto.toUpperCase()})`, "text-danger fw-bold");
                 }
             };
 
@@ -331,7 +357,7 @@
 
         function iniciarJogo() {
             if (!palavras || palavras.length === 0) {
-                document.getElementById('box-palavra').innerText = "Nenhuma palavra cadastrada.";
+                document.getElementById('box-palavra').textContent = "Nenhuma palavra cadastrada.";
                 return;
             }
 
@@ -340,7 +366,7 @@
 
             timerGlobal = setInterval(() => {
                 tempoRestante--;
-                document.getElementById('tempo-restante').innerText = tempoRestante;
+                document.getElementById('tempo-restante').textContent = tempoRestante;
 
                 if (tempoRestante <= 0) {
                     finalizarJogo();
@@ -357,8 +383,7 @@
             const itemPalavra = palavras[indiceAtual];
             const textoExibir = obterTextoPalavra(itemPalavra);
 
-            // Exibe a palavra em caixa-alta garrafal
-            document.getElementById('box-palavra').innerText = textoExibir.toUpperCase();
+            document.getElementById('box-palavra').textContent = textoExibir.toUpperCase();
             
             tempoInicioPalavra = Date.now();
             pontosPalavraAtual = 10;
@@ -384,7 +409,7 @@
 
         function atualizarBadgePontos() {
             const badge = document.getElementById('badge-pontos-palavra');
-            badge.innerText = `Valendo: +${pontosPalavraAtual} pts`;
+            badge.textContent = `Valendo: +${pontosPalavraAtual} pts`;
             if (pontosPalavraAtual === 10) badge.className = "badge bg-success p-2 px-3 rounded-pill fs-6 fw-bold";
             else if (pontosPalavraAtual >= 5) badge.className = "badge bg-warning text-dark p-2 px-3 rounded-pill fs-6 fw-bold";
             else badge.className = "badge bg-danger p-2 px-3 rounded-pill fs-6 fw-bold";
@@ -393,21 +418,15 @@
         function processarAcerto() {
             pontuacaoTotal += pontosPalavraAtual;
             acertos++;
-            document.getElementById('pontuacao-total').innerText = `${pontuacaoTotal} pts`;
+            document.getElementById('pontuacao-total').textContent = `${pontuacaoTotal} pts`;
             indiceAtual++;
             proximaPalavra();
         }
 
         function finalizarJogo() {
-            micAtivo = false;
-            if (recognition) {
-                try { recognition.stop(); } catch(e){}
-            }
-            clearInterval(timerGlobal);
-            clearInterval(timerPontuacaoPalavra);
+            liberarHardwareETimers();
 
-            document.getElementById('pontuacao-final').innerText = pontuacaoTotal;
-
+            document.getElementById('pontuacao-final').textContent = pontuacaoTotal;
             const modalFim = new bootstrap.Modal(document.getElementById('modalFimJogo'));
             modalFim.show();
 
@@ -417,6 +436,9 @@
         }
 
         function salvarERedirecionar() {
+            if (salvando) return;
+            salvando = true;
+
             fetch("{% url 'palavra:registrar_resposta' %}", {
                 method: 'POST',
                 headers: {
@@ -433,8 +455,7 @@
                     palavras_erradas: palavrasErradas
                 })
             })
-            .then(response => response.json())
-            .then(data => {
+            .then(() => {
                 window.location.href = "{% url 'autentica:dashboard' %}";
             })
             .catch(error => {
@@ -443,7 +464,8 @@
             });
         }
 
-        window.onload = iniciarJogo;
+        window.addEventListener('DOMContentLoaded', iniciarJogo);
+        window.addEventListener('beforeunload', liberarHardwareETimers);
     </script>
 </body>
 </html>
