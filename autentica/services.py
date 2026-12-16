@@ -1,7 +1,8 @@
+from django.db import models
 import json
 import logging
 from collections import Counter
-
+from django.db import models
 from django.db.models import Count, Prefetch, Sum, Value
 from django.db.models.functions import Coalesce
 
