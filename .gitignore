@@ -13,3 +13,4 @@ dados_censo/
 *.sql.gz
 .DS_Store
 EOF
+staticfiles/
